@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="20" viewBox="0 0 112 20" role="img">
+  <title>Search · Local-first</title>
+  <path fill="#414950" d="M0 0h49v20H0z"/><path fill="#2563a4" d="M49 0h63v20H49z"/>
+  <g fill="white" text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="11">
+    <text x="24.5" y="14">Search</text><text x="80.5" y="14">Local-first</text>
+  </g>
+</svg>

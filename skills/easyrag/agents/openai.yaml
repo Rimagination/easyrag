@@ -1,0 +1,4 @@
+interface:
+  display_name: "EasyRag"
+  short_description: "查本地文献、核对原文并标出引用页码"
+  default_prompt: "用 $easyrag 查查，我的资料支持这个说法吗？"

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EasyRAG · 研究工作台</title>
+    <link rel="stylesheet" href="/workspace.css">
+    <script src="/workspace.js" defer></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="toolbar-leading">
+        <button id="toggle-sidebar" class="toolbar-icon" aria-label="显示或隐藏侧栏" aria-controls="sidebar"
+          aria-expanded="true" title="显示或隐藏侧栏"><span class="sidebar-icon" aria-hidden="true"></span></button>
+        <a class="brand" href="/">EasyRAG</a>
+      </div>
+      <div class="toolbar-trailing">
+        <h1 id="project-title"></h1>
+        <button id="scope-button" type="button" title="资料范围" aria-haspopup="dialog" hidden></button>
+        <details id="export" hidden>
+          <summary aria-label="导出" title="导出">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2.5m-3.5 3.5L10 2.5 13.5 6M4 9v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"/></svg>
+          </summary>
+          <div class="export-menu"><a id="markdown">Markdown</a><a id="sheet">Excel</a></div>
+        </details>
+      </div>
+    </header>
+    <div class="desk" id="desk">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-heading">
+          <h2>课题</h2>
+          <button id="new-project" class="toolbar-icon" type="button" aria-label="新建课题" title="新建课题">＋</button>
+        </div>
+        <nav id="projects" class="project-list" aria-label="课题"></nav>
+        <section id="history-section" hidden>
+          <div class="sidebar-heading"><h2>问答</h2></div>
+          <nav id="history" class="history" aria-label="问答"></nav>
+        </section>
+      </aside>
+      <main class="content">
+        <div id="empty" class="empty">
+          <button class="primary" id="empty-create">新建课题</button>
+        </div>
+        <section id="project" hidden>
+          <div id="project-scroll">
+            <div class="reading-column">
+              <section id="reading" aria-live="polite"></section>
+              <details id="notes" hidden>
+                <summary>笔记</summary>
+                <form id="note-form" class="note-form">
+                  <textarea id="note" maxlength="12000" rows="3" aria-label="笔记"></textarea>
+                  <div class="note-actions"><span id="note-status" role="status"></span><button type="submit">保存</button></div>
+                </form>
+              </details>
+            </div>
+          </div>
+          <form id="question-form" class="composer">
+            <textarea id="question" name="question" required maxlength="3000" rows="2"
+              aria-label="提问" placeholder="提问"></textarea>
+            <button class="send" type="submit" aria-label="发送" title="发送（Ctrl / ⌘ + Enter）">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4.5M5 9.5l5-5 5 5"/></svg>
+            </button>
+          </form>
+        </section>
+        <p id="notice" role="alert" hidden></p>
+      </main>
+      <aside id="viewer" class="viewer" aria-label="原文证据" hidden>
+        <div class="viewer-header">
+          <h2>原文</h2>
+          <button id="archive-open" type="button" hidden>保存到课题</button>
+          <a id="archive-result" hidden>查看课题 ↗</a>
+          <button id="original" type="button" aria-label="打开原 PDF">PDF ↗</button>
+          <button id="close-viewer" class="toolbar-icon" aria-label="关闭原文" title="关闭原文">×</button>
+        </div>
+        <div class="viewer-body">
+          <h3 id="paper-title"></h3>
+          <p id="locator"></p>
+          <blockquote id="quote"></blockquote>
+          <div class="segmented" role="group" aria-label="预览范围">
+            <button id="page-view" aria-pressed="true">整页</button><button id="cell-view" aria-pressed="false">局部</button>
+          </div>
+          <p id="preview-location" role="status" hidden>仅定位到页</p>
+          <img id="preview" alt="原 PDF 证据">
+          <p id="preview-error" role="alert" hidden>原文件无法读取，可能已移动或更新。</p>
+        </div>
+      </aside>
+    </div>
+    <dialog id="archive-dialog">
+      <form id="archive-form">
+        <div class="dialog-header"><h2>保存到课题</h2><button id="archive-cancel" type="button" aria-label="关闭">×</button></div>
+        <label class="archive-field">课题<select id="archive-project"></select></label>
+        <label class="archive-field" id="archive-name-wrap">名称<input id="archive-name" maxlength="100"></label>
+        <p id="archive-error" role="alert" hidden></p>
+        <div class="dialog-actions"><button class="primary" id="archive-save" type="submit">保存</button></div>
+      </form>
+    </dialog>
+    <dialog id="settings-dialog">
+      <form id="project-form">
+        <div class="dialog-header"><h2 id="dialog-title">新建课题</h2><button id="cancel-dialog" type="button" aria-label="关闭">×</button></div>
+        <label id="name-wrap">名称<input name="name" id="name" maxlength="100"></label>
+        <fieldset>
+          <legend>资料范围</legend>
+          <button id="all-sources" type="button" aria-pressed="true">全库</button>
+          <div id="source-options"></div>
+        </fieldset>
+        <div class="dialog-actions"><button class="primary" type="submit" id="save-project">创建</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>

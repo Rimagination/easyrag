@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyRAG · 快速开始</title>
+<style>
+:root{color-scheme:light dark;--ink:#192925;--link:#096755;--rule:#d6e2df;--bg:#fff;--tint:#f6f9f8;--muted:#53635f}
+@media(prefers-color-scheme:dark){:root{--ink:#e6efea;--link:#70d9bb;--rule:#364641;--bg:#111816;--tint:#1b2421;--muted:#abbdb6}}
+body{margin:0 auto;padding:32px 20px;max-width:730px;font:16px/1.75 system-ui,"Microsoft Yahei",sans-serif;color:var(--ink);background:var(--bg)}
+h1{font-size:32px;letter-spacing:-1px;margin:5px 0 0}h2{font-size:18px;margin:28px 0 8px}
+header{color:var(--link);font-size:14px;font-weight:600}p,footer{color:var(--muted);font-size:14px;margin:5px 0}
+footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--rule)}
+
+pre{position:relative;padding:16px 82px 16px 18px;margin:12px 0 16px;border:1px solid var(--rule);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint)}
+pre code{white-space:pre-wrap;background:none;word-break:normal;font:inherit;line-height:1.7;padding:0;color:inherit}
+pre button{position:absolute;top:12px;right:12px;min-width:50px;min-height:32px;border-radius:7px;border:1px solid var(--rule);color:var(--ink);background:var(--bg);cursor:pointer;font:500 13px/1.5 system-ui}
+pre button:hover,pre button:focus-visible{color:var(--link);border-color:currentColor}
+pre button[data-copied]{color:var(--link)}
+@media(max-width:480px){pre{padding:14px 68px 14px 14px}pre button{right:8px;min-width:46px}}
+</style>
+</head>
+<body>
+<header>EasyRAG　/　Codex · Windows x64</header>
+<h1>快速开始</h1>
+<p>复制一条提示词，发给 Codex。</p>
+<h2>安装 EasyRAG</h2>
+<p>Windows x64 安装器为兼容的 NVIDIA 独显默认配置 Qwen3-Embedding-0.6B Q8、Qwen3-Reranker-0.6B Q8 和 PaddleOCR-VL-1.8。已有组件会校验复用。三款模型合计约 3.21 GB，全新视觉环境另需下载约 2 GB 及其他依赖。安装完成前会测试向量、重排和表格识别。</p>
+<p>当前自动安装条件为驱动 580 系列或更新、计算能力 7.5 及以上、可识别显存至少 3900 MiB。实际可用性由自检确认。未检测到兼容独显时先安装基础功能，仍可使用 CPU 建向量。</p>
+<p>选择 Y 同意安装及所需下载，O 只用本地缓存。离线缺少标准组件或自检失败时会提示 ER07，补齐后重新安装即可。安装不会接入或重建文献库。</p>
+<pre><code>请用我提供的 Windows 安装包安装 EasyRAG。先检查来源、校验信息和本机环境，优先复用已有组件。需要联网时先问我，装好后帮我验证。</code></pre>
+<h2>重启 Codex 后，在新对话里接入知识库</h2>
+<pre><code>用 EasyRAG 找找这台电脑上的文献库和笔记库。让我选一个，确认范围后接入，告诉我有多少份资料可以检索。</code></pre><pre><code>把我的 Zotero 接到 EasyRAG。先告诉我有多少条记录、多少份本地全文，等我确认后再接入。</code></pre>
+<h2>查证原文</h2>
+<p>复制下面任意一句，换成你想问的问题。关键结论和数字默认附有引文。</p>
+<pre><code>用 EasyRAG 查我的文献库，城市公园越大，鸟类物种就一定越多吗？</code></pre>
+<pre><code>用 EasyRAG 查我的文献库，间隔练习对背单词和解数学题同样有效吗？</code></pre>
+<h2>检查连接</h2>
+<pre><code>检查 EasyRAG 为什么搜不到我刚加的资料。先看连接和全文是否可用，确认后帮我更新索引，再用原问题重查。</code></pre>
+<footer>
+<p>本包未签名。请通过可信渠道核对安装包校验信息。</p>
+<p>索引和高亮保存在本机。标准安装在确认接入资料时为所选范围生成向量。智能体可能将摘录、路径或页图发送给模型服务商。库外检索另行确认。</p>
+</footer>
+<script>
+const english = document.documentElement.lang === 'en';
+for (const block of document.querySelectorAll('pre > code')) {
+  const copy = document.createElement('button');
+  const label = english ? 'Copy' : '复制';
+  copy.type = 'button';
+  copy.textContent = label;
+  copy.setAttribute('aria-live','polite');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(block.textContent.trim());
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(block);
+      if (!document.execCommand('copy')) {
+        copy.textContent = english ? 'Select' : '已选中';
+        return;
+      }
+      selection.removeAllRanges();
+    }
+    copy.textContent = english ? 'Copied' : '已复制';
+    copy.dataset.copied = '';
+    setTimeout(() => {copy.textContent = label; delete copy.dataset.copied;}, 1600);
+  });
+  block.after(copy);
+}
+</script>
+</body>
+</html>

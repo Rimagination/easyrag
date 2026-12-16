@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"
+     role="img" aria-labelledby="name description">
+  <title id="name">EasyRAG</title>
+  <desc id="description">翠鸟衔起一枚金黄色书签，鸟尾与书签弯成一对后引号。</desc>
+  <g id="bookmark">
+    <path fill="#FFCA25" d="M103 54 124 52C121 75 107 95 83 106L87 93 72 96Q97 81 103 54Z"/>
+    <path fill="#F5A20B" d="M103 54 124 52Q123.3 57.3 121.9 62H100.8Z"/>
+  </g>
+  <g id="kingfisher">
+    <path fill="#0A485A" d="M8 55Q8 43 17 32L48 16 65 16Q83 24 90 42L126 52 89 56C84 90 61 110 18 116Q37 103 41 92L37 88 26 82Q8 74 8 55Z"/>
+    <path fill="#087F90" d="M2 36C23 12 46 6 65 15Q84 23 90 42C58 18 45 54 8 55Q9 44 20 35Z"/>
+    <path fill="#27C8B7" d="M2 36C23 12 46 6 65 15C40 12 34 34 2 36Z"/>
+    <path fill="#087F90" d="M8 55Q36 55 51 42C47 58 30 68 11 70Q8 63 8 55Z"/>
+    <path fill="#FFFDF2" d="M22 82C49 81 50 51 89 56Q76 84 41 92Q30 90 22 82Z"/>
+    <path fill="#FFCA25" d="M16 77Q37 73 53 57Q48 76 24 84Q19 81 16 77Z"/>
+    <circle cx="69" cy="41" r="8.7" fill="#fff"/>
+    <circle cx="70.5" cy="41.1" r="5.2" fill="#0A485A"/>
+  </g>
+</svg>

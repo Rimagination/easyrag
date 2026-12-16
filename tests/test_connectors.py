@@ -56,7 +56,7 @@ class ConnectorTest(unittest.TestCase):
             finally:
                 db.close()
             discovered = {(item.kind, item.path) for item in discover_sources(root, config)}
-            self.assertEqual(discovered, {("obsidian", vault), ("zotero", zotero)})
+            self.assertEqual(discovered, {("obsidian", vault.resolve()), ("zotero", zotero.resolve())})
 
     @unittest.skipUnless(os.name == "nt", "Windows junctions")
     def test_zotero_discovery_uses_real_data_directory_only(self):

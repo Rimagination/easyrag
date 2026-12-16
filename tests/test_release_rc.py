@@ -68,3 +68,25 @@ class TestRelease(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     _zip_tree(io.BytesIO(data), dest, budget=_ArchiveBudget(2, len(nested) + 5))
             self.assertFalse(list(dest.iterdir()))
+
+
+class TestReleasePlan(unittest.TestCase):
+    def test_version_trigger_and_backfill(self):
+        from scripts.prepare_release import should_publish
+
+        self.assertTrue(should_publish("0.1.100", "0.1.99", ["v0.1.99"]))
+        self.assertTrue(should_publish("0.1.99", None, []))
+        self.assertFalse(should_publish("0.1.99", "0.1.99", []))
+        self.assertFalse(should_publish("0.1.98", "0.1.99", []))
+        self.assertFalse(should_publish("0.1.99", None, ["v0.1.99"]))
+        self.assertFalse(should_publish("0.1.99", None, ["v0.1.100"]))
+
+    def test_release_notes_are_version_specific(self):
+        from scripts.prepare_release import notes_for
+
+        log = "# History\n## 0.1.100 · 2026-12-16\n\n- New\n\n## 0.1.10\n- Older\n"
+        self.assertEqual(notes_for("0.1.100", log), "- New")
+        self.assertEqual(notes_for("0.1.10", log), "- Older")
+        for invalid in ("", "## 0.1.100\n", log + log):
+            with self.assertRaises(ValueError):
+                notes_for("0.1.100", invalid)

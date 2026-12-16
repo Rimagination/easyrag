@@ -102,7 +102,7 @@ EasyRAG 是一款面向 AI Agent 的开源本地文献检索插件。把论文�
 
 ### 2. 安装 EasyRAG
 
-在 Codex 中打开 EasyRAG 项目或提供安装包，然后发送这句话。
+在 Codex 中打开 EasyRAG 项目，或从[最新版本](https://github.com/Rimagination/easyrag/releases/latest)下载 Windows x64 安装包和同名的 `.sha256` 校验文件，然后发送这句话。
 
 > 请帮我安装 EasyRAG，优先复用本机组件，联网前问我，装好后检查能否使用。
 

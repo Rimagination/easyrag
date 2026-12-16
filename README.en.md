@@ -98,7 +98,7 @@ If your files must stay on your computer, [set up a local agent and model](docs/
 
 ### 2. Install EasyRAG
 
-Open the project in Codex or provide the installer, then send this prompt.
+Open the project in Codex or download the Windows x64 installer and its `.sha256` file from the [latest release](https://github.com/Rimagination/easyrag/releases/latest). Then send this prompt.
 
 > Install EasyRAG, reuse local components and ask before going online. Check that the plugin works when you finish.
 

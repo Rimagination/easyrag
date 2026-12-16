@@ -8,6 +8,10 @@
 
 ## 开发构建与恢复
 
+推送到 main 或向 main 提交 PR 后，GitHub Actions 在 Windows x64 上运行回归测试。准备发版时，同步提高 `.codex-plugin/plugin.json`、`pyproject.toml` 和 `src/easyrag/__init__.py` 的版本号，运行 `uv lock` 更新锁文件，在 `CHANGELOG.md` 添加对应的二级标题和说明。一并推送到 main 即可。
+
+测试通过且版本高于推送前的版本和已有正式标签时，工作流会逐文件验证安装包，创建指向本次提交的 `vX.Y.Z` 标签和 Release，附带 Windows x64 ZIP、SHA-256 校验文件和本版更新记录。普通文档更新不发包。需要补发未打标签的当前版本时，在 [Actions](https://github.com/Rimagination/easyrag/actions/workflows/release.yml) 上选择 main 后手动运行。已有标签不会被覆盖。
+
 发布只用 Python 3.11 执行 `python scripts/build_release.py <新目录>`。同版本对应同一份已审源码，使用 `python scripts/build_release.py <目录> --verify <压缩包>` 逐文件复核。版本记录见 [CHANGELOG.md](../CHANGELOG.md)。`stage_plugin.ps1` 是 PowerShell 7 开发脚本，其输出可含个人配置，禁止用于分发。
 
 安装后，使用受管市场 `%LOCALAPPDATA%\EasyRAG-Plugin\marketplace\plugins\easyrag\.mcp.json` 中注册的 Python 启动 `-I -X utf8 -m easyrag.lifecycle`。可加 `--home <资料库目录>`，随后使用下列子命令。日常检索无需执行。

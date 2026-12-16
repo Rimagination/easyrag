@@ -1,0 +1,67 @@
+name: Test and release EasyRAG
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.11.17
+      - run: uv sync --locked --python 3.11
+      - run: uv run --no-sync python -X utf8 -m unittest discover -s tests -q
+        env:
+          EASYRAG_HOME: ${{ runner.temp }}/test-library
+          HF_HUB_OFFLINE: '1'
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: publish-easyrag
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Check version and prepare verified installer
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            git show "${BEFORE}:.codex-plugin/plugin.json" > "$RUNNER_TEMP/before.json"
+            python -m scripts.prepare_release --previous "$RUNNER_TEMP/before.json"
+          else
+            python -m scripts.prepare_release
+          fi
+      - name: Publish Windows installer and checksum
+        if: steps.plan.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          cd "dist/release-$VERSION"
+          package="EasyRAG-$VERSION-win-x64.zip"
+          gh release create "v$VERSION" "$package" "$package.sha256" \
+            --target "$GITHUB_SHA" --title "EasyRAG $VERSION" --notes-file notes.md

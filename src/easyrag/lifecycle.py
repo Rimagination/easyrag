@@ -154,9 +154,10 @@ def _copy(source, target):
 
 
 def snapshot(home, folder, *, clear=False, history=False, preferences=False, logs=False):
-    local_path(home)
-    local_path(folder.parent)
-    if folder.is_relative_to(home) or folder.exists():
+    # Index and overlay.bind store the long path even if Windows supplied an 8.3 alias.
+    canonical_home = local_path(home).resolve(strict=True)
+    parent = local_path(folder.parent).resolve(strict=True)
+    if parent.is_relative_to(canonical_home) or folder.exists():
         raise ValueError("请选择资料库以外的全新备份目录。")
     with ExitStack() as stack:
         for name in SERVICES:
@@ -164,7 +165,7 @@ def snapshot(home, folder, *, clear=False, history=False, preferences=False, log
         files = dict(_known(home, preferences, logs))
         if "index.sqlite" not in files:
             raise ValueError("未找到 EasyRAG 索引。")
-        marks = _marks(home)
+        marks = _marks(canonical_home)
         for token in marks:
             overlay._entry_path(token)
         if marks:
@@ -184,7 +185,7 @@ def snapshot(home, folder, *, clear=False, history=False, preferences=False, log
                 raise ValueError("备份校验失败。未清理任何文件。")
         if any(_check_file(path) != state[name] for name, path in files.items()):
             raise ValueError("备份期间资料有变动，请关闭其余会话再试。")
-        manifest = {"format": 1, "version": __version__, "home": str(home), "files": hashes, "marks": marks,
+        manifest = {"format": 1, "version": __version__, "home": str(canonical_home), "files": hashes, "marks": marks,
                     "marks_sha256": hashlib.sha256(json.dumps(marks, sort_keys=True).encode()).hexdigest()}
         with (folder / "snapshot.json").open("x", encoding="utf-8") as out:
             json.dump(manifest, out, ensure_ascii=False)
@@ -225,7 +226,7 @@ def restore(home, folder, *, preferences=False):
         raise ValueError("备份引文校验失败。")
     previous = Path(manifest["home"])
     home.mkdir(parents=True, exist_ok=True)
-    local_path(home)
+    home = local_path(home).resolve(strict=True)
     with ExitStack() as stack:
         for name in SERVICES:
             stack.enter_context(_single_workspace(home, name))
@@ -305,7 +306,7 @@ def main(argv=None):
     home = args.home.expanduser().absolute()
     try:
         if home.exists():
-            local_path(home)
+            home = local_path(home).resolve(strict=True)
         if args.command == "status":
             result = {"version": __version__, "indexed": (home / "index.sqlite").exists(),
                       "services": {k: running(home, k) for k in SERVICES},

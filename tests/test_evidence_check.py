@@ -203,7 +203,7 @@ class EvidenceCheckTest(TestCase):
             self.assertEqual(follow_up["pending_pages"][0]["evidence_id"], observed["evidence_id"])
             self.assertEqual(checks.record(check_id, [observation("observation")], set())["next_step"], "answer")
             proof = {"document_id": observed["document_id"], **observed["locator"]}
-            self.assertEqual(SourceLinks(index).resolve(proof)["uri"], word.as_uri())
+            self.assertEqual(SourceLinks(index).resolve(proof)["uri"], word.resolve().as_uri())
 
             # A saved index entry must not certify a Word document that has since changed.
             with word.open("ab") as stream:

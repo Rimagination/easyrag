@@ -51,8 +51,13 @@ def _sqlite_kind(path):
     return None
 
 
+def _source_path(path: Path) -> Path:
+    # Validate before resolving. Match Index.add_source even for Windows 8.3 aliases.
+    return local_path(path).resolve(strict=True)
+
+
 def identify_source(path: Path) -> SourceLocation:
-    path = local_path(path)
+    path = _source_path(path)
     if path.is_dir():
         if path.name.casefold() == "userfiles":
             return SourceLocation("mendeley_files", path)
@@ -99,7 +104,7 @@ def discover_sources(home: Path | None = None, config: Path | None = None, *,
                 path = zotero_discovery_database(path)
             if path in found and not linked:
                 continue
-            path = local_path(path)
+            path = _source_path(path)
             if expected in MANAGER_KINDS:
                 if not path.is_file() or managers.identify(path, check_columns=True) != expected:
                     continue
@@ -116,7 +121,7 @@ def discover_sources(home: Path | None = None, config: Path | None = None, *,
             continue
         if linked:
             try:
-                linked = local_path(linked) if linked.is_absolute() else None
+                linked = _source_path(linked) if linked.is_absolute() else None
                 if linked and (not linked.is_dir() or linked == Path(linked.anchor)):
                     linked = None
             except (OSError, ValueError):
@@ -136,7 +141,7 @@ def connect_sources(index, paths, discover=False, linked_base=None):
         try:
             item = identify_source(path)
             if linked_base:
-                item = SourceLocation(item.kind, item.path, local_path(linked_base))
+                item = SourceLocation(item.kind, item.path, _source_path(linked_base))
             locations[item.path] = item
         except (OSError, ValueError, sqlite3.Error) as error:
             errors.append({"path": str(path), "error": str(error)})
@@ -338,7 +343,7 @@ def preview_source(index, kind, path=None, linked_base=None):
     else:
         if not path or not Path(path).is_absolute() or linked_base and not Path(linked_base).is_absolute():
             raise ValueError("请选择所需来源的本地绝对路径。")
-        root = local_path(Path(path))
+        root = _source_path(Path(path))
         if root == Path(root.anchor) or index.home.is_relative_to(root) or root.is_relative_to(index.home):
             raise ValueError("请单独选择文献目录，不能使用整盘或与索引目录重叠。")
         if kind == "folder" and not linked_base:
@@ -351,7 +356,7 @@ def preview_source(index, kind, path=None, linked_base=None):
                 raise ValueError("目录中没有本地可用的 PDF，请检查云端文件是否已下载。")
             details = {"pdfs": count, "files": count, "includes": "本目录及非点号开头子目录内的 PDF。"}
         elif kind in MANAGER_KINDS | {"library", "references"}:
-            base = local_path(Path(linked_base)) if linked_base else None
+            base = _source_path(Path(linked_base)) if linked_base else None
             if base and (not base.is_dir() or base == Path(base.anchor)
                          or index.home.is_relative_to(base) or base.is_relative_to(index.home)):
                 raise ValueError("请选择独立的附件目录。")
@@ -361,7 +366,7 @@ def preview_source(index, kind, path=None, linked_base=None):
                 root = local_path(root / "zotero.sqlite")
             if root.suffix.lower() != ".sqlite" or _sqlite_kind(root) != "zotero":
                 raise ValueError("请选择 Zotero 数据目录或 zotero.sqlite。")
-            base = local_path(Path(linked_base)) if linked_base else None
+            base = _source_path(Path(linked_base)) if linked_base else None
             if base and (not base.is_dir() or base == Path(base.anchor)
                          or index.home.is_relative_to(base) or base.is_relative_to(index.home)):
                 raise ValueError("请选择独立的附件目录。")

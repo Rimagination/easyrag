@@ -119,7 +119,7 @@ class Continuity(TestCase):
             self.assertEqual(self.index.refresh("papers")["moved"], 1)
             self.assertEqual(self.index.refresh("papers")["unchanged"], 1)
         eid = original["evidence_id"]
-        self.assertEqual(self.index.read(eid)["locator"]["path"], str(target))
+        self.assertEqual(self.index.read(eid)["locator"]["path"], str(target.resolve()))
         self.pdf.write_bytes(target.read_bytes())
         self.index.refresh("papers")
         with self.index.connect() as db:

@@ -33,7 +33,9 @@ class WorkspaceLookupTest(unittest.TestCase):
     def test_empty_run_gets_one_fresh_attempt_only(self):
         ok = json.dumps(dict(type="item.completed", item=dict(
             type="mcp_tool_call", server="easyrag", tool="easyrag_search", status="completed")))
-        self.assertEqual(self.run_events(ok), {"attempt": 1})
+        # At this clock value, adding 420 then subtracting the start rounds above 420.
+        with patch.object(workspace_agent, "monotonic", return_value=95.003):
+            self.assertEqual(self.run_events(ok), {"attempt": 1})
         self.assertEqual(self.run_events("", ok), {"attempt": 2})
         self.assertEqual(self.run_events(ok.replace('"completed"', '"failed"'), ok), {"attempt": 2})
         with self.assertRaisesRegex(RuntimeError, "未确认成功检索"):

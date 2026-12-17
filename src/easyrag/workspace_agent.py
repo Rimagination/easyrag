@@ -170,7 +170,7 @@ def _finalize(first, second, attempts):
 
 
 def _run_question(command, work, environment, output, evaluate=None):
-    deadline = monotonic() + 420
+    question_started = monotonic()
     first = None
     attempts = []
     retry = "No successful lookup was recorded. Start with easyrag_search in the same project scope."
@@ -179,11 +179,11 @@ def _run_question(command, work, environment, output, evaluate=None):
             with (work / "AGENTS.md").open("a", encoding="utf-8") as instructions:
                 instructions.write("\n" + retry + " Never infer absence from a skipped search.\n")
             output.unlink(missing_ok=True)
-        remaining = deadline - monotonic()
+        started = monotonic()
+        remaining = 420 - (started - question_started)
         if remaining <= 0:
             attempts.append({"status": "timeout"})
             break
-        started = monotonic()
         try:
             result = subprocess.run(command, cwd=work, env=environment, stdin=subprocess.DEVNULL,
                                     capture_output=True, encoding="utf-8", errors="replace", timeout=remaining)

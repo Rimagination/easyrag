@@ -40,7 +40,7 @@ class IndexTest(unittest.TestCase):
                 report = index.refresh("papers")
                 self.assertEqual((report["indexed"], report["unchanged"]), (1, 1))
                 self.assertEqual(index.refresh("papers")["unchanged"], 2)
-                parse.assert_called_once_with(first)
+                parse.assert_called_once_with(first.resolve())
             with index.connect() as db:
                 now = dict(db.execute("SELECT quote,id FROM evidence"))
             self.assertEqual(now["Unchanged finding."], old["Unchanged finding."])

@@ -46,6 +46,8 @@ async def run(root, host, env, report):
                       tools={x.name: [x.annotations.readOnlyHint, x.annotations.destructiveHint,
                                       x.annotations.openWorldHint] for x in tools})
         assert not any(None in row for row in report["tools"].values())
+        for name in ("easyrag_compare_evidence", "easyrag_outline", "easyrag_read_section", "easyrag_page_coverage"):
+            assert report["tools"][name] == [True, False, False], name
         welcome = await call("guide")
         assert (await call("status"))["welcome"] == welcome
         assert list(welcome["options"]) == ["question", "connect", "example", "check"]
@@ -94,6 +96,12 @@ async def run(root, host, env, report):
         img = await session.call_tool("easyrag_render_page", {"document_id": ev["document_id"], "physical_page": 2})
         assert any(getattr(x, "mimeType", "") == "image/png" for x in img.content)
         report.update(original_read=True, png=True)
+        comparison = await call("compare_evidence", question="delayed recall score",
+                                studies=["Linden", "Study Unit 02"], retry_studies=[1], sources=[src])
+        # Sample onboarding records carry metadata.synthetic and must never
+        # become research evidence, even in an explicit follow-up request.
+        assert not comparison["passages"] and comparison["missing_studies"] == [1], comparison
+        report.update(comparison_excludes_demo=True)
         samples = []
         for _ in range(12):
             start = perf_counter()

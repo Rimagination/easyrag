@@ -1,0 +1,468 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="1401" viewBox="0 0 1200 1401">
+<title>EasyRAG 的 Agentic RAG 流程</title><desc>EasyRAG 0.2.0 在本机建立索引、检索并核对原文。Agent 选择检索方式和阅读章节，针对缺项补查，引用原页作答。资料更新后可复核已保存的结论。</desc>
+<defs><pattern id="pencil" width="119" height="71" patternUnits="userSpaceOnUse">
+<path d="M74.7 27.1l6 -4.4" stroke="#bad8f8" fill="none" stroke-width="0.8250161139224732" stroke-linejoin="round" stroke-linecap="round" opacity="0.061384002615876496"/>
+<path d="M71.3 10.1l3.9 -2.8" stroke="#bad8f8" fill="none" stroke-width="0.8125987971073942" stroke-linejoin="round" stroke-linecap="round" opacity="0.05696766005920603"/>
+<path d="M60.4 6.1l11.8 -8.6" stroke="#bad8f8" fill="none" stroke-width="0.45782790133628437" stroke-linejoin="round" stroke-linecap="round" opacity="0.0399419469781881"/>
+<path d="M38.3 3.8l13.6 -9.9" stroke="#bad8f8" fill="none" stroke-width="0.6520018102424228" stroke-linejoin="round" stroke-linecap="round" opacity="0.08433151486764268"/>
+<path d="M69 54.2l1.2 -0.9" stroke="#bad8f8" fill="none" stroke-width="0.8045213537358312" stroke-linejoin="round" stroke-linecap="round" opacity="0.06549774505686842"/>
+<path d="M110.3 57.8l7.3 -5.3" stroke="#bad8f8" fill="none" stroke-width="0.4648534115053963" stroke-linejoin="round" stroke-linecap="round" opacity="0.07942650811021519"/>
+<path d="M72 24.4l14.5 -10.6" stroke="#bad8f8" fill="none" stroke-width="0.8242885400002304" stroke-linejoin="round" stroke-linecap="round" opacity="0.07261462620348419"/>
+<path d="M57.6 50.7l16.4 -12" stroke="#bad8f8" fill="none" stroke-width="0.7909257173309688" stroke-linejoin="round" stroke-linecap="round" opacity="0.09301826291625308"/>
+<path d="M105 51.8l11.2 -8.1" stroke="#bad8f8" fill="none" stroke-width="0.7950171778001903" stroke-linejoin="round" stroke-linecap="round" opacity="0.0805729804120832"/>
+<path d="M89.4 11.3l4.4 -3.2" stroke="#bad8f8" fill="none" stroke-width="0.8545954231939258" stroke-linejoin="round" stroke-linecap="round" opacity="0.05117947264396561"/>
+<path d="M16.7 4.5l8.5 -6.2" stroke="#bad8f8" fill="none" stroke-width="0.39329954150752144" stroke-linejoin="round" stroke-linecap="round" opacity="0.06965176463809412"/>
+<path d="M63.9 5.2l6.4 -4.7" stroke="#bad8f8" fill="none" stroke-width="0.4836609310673834" stroke-linejoin="round" stroke-linecap="round" opacity="0.03770170303187413"/>
+<path d="M94.3 67l7.1 -5.1" stroke="#bad8f8" fill="none" stroke-width="0.3563077228918242" stroke-linejoin="round" stroke-linecap="round" opacity="0.03997525934361632"/>
+<path d="M77.7 2.3l17 -12.4" stroke="#bad8f8" fill="none" stroke-width="0.46850148082175364" stroke-linejoin="round" stroke-linecap="round" opacity="0.039097369650424166"/>
+<path d="M88.2 61.8l12.9 -9.4" stroke="#bad8f8" fill="none" stroke-width="0.40639204381331434" stroke-linejoin="round" stroke-linecap="round" opacity="0.04156126495756268"/>
+<path d="M109.4 62.3l1.5 -1.1" stroke="#bad8f8" fill="none" stroke-width="0.5877641541174446" stroke-linejoin="round" stroke-linecap="round" opacity="0.08504353094382376"/>
+<path d="M3.2 5l6.3 -4.6" stroke="#bad8f8" fill="none" stroke-width="0.7896646378094632" stroke-linejoin="round" stroke-linecap="round" opacity="0.056560092028956906"/>
+<path d="M40.6 5.1l7.8 -5.7" stroke="#bad8f8" fill="none" stroke-width="0.6030224196440646" stroke-linejoin="round" stroke-linecap="round" opacity="0.05695141148844334"/>
+<path d="M113.8 7.2l10.5 -7.7" stroke="#bad8f8" fill="none" stroke-width="0.3849815763276916" stroke-linejoin="round" stroke-linecap="round" opacity="0.0650326159550029"/>
+<path d="M75.7 59.2l15.5 -11.3" stroke="#bad8f8" fill="none" stroke-width="0.6919885529214463" stroke-linejoin="round" stroke-linecap="round" opacity="0.08037928776134703"/>
+<path d="M58.9 35.3l11.8 -8.6" stroke="#bad8f8" fill="none" stroke-width="0.3352042977675816" stroke-linejoin="round" stroke-linecap="round" opacity="0.05979685351475927"/>
+<path d="M1.4 60.3l8.2 -6" stroke="#bad8f8" fill="none" stroke-width="0.5802691236558692" stroke-linejoin="round" stroke-linecap="round" opacity="0.037137964694824985"/>
+<path d="M104.7 34.9l3.2 -2.3" stroke="#bad8f8" fill="none" stroke-width="0.35795421857291565" stroke-linejoin="round" stroke-linecap="round" opacity="0.07437398969166632"/>
+<path d="M37 50l8.6 -6.3" stroke="#bad8f8" fill="none" stroke-width="0.680444632396309" stroke-linejoin="round" stroke-linecap="round" opacity="0.05096338628603303"/>
+<path d="M72.7 42.6l12.9 -9.4" stroke="#bad8f8" fill="none" stroke-width="0.5251844255883175" stroke-linejoin="round" stroke-linecap="round" opacity="0.07788992580160961"/>
+<path d="M21.8 36l15.9 -11.6" stroke="#bad8f8" fill="none" stroke-width="0.39251445660019035" stroke-linejoin="round" stroke-linecap="round" opacity="0.051658961175316466"/>
+<path d="M53.9 7.2l14.2 -10.4" stroke="#bad8f8" fill="none" stroke-width="0.48037522248475595" stroke-linejoin="round" stroke-linecap="round" opacity="0.0402028585808365"/>
+<path d="M48.5 15.5l16.7 -12.2" stroke="#bad8f8" fill="none" stroke-width="0.5255460129750642" stroke-linejoin="round" stroke-linecap="round" opacity="0.03886216048331101"/>
+<path d="M101.8 52.3l9.4 -6.9" stroke="#bad8f8" fill="none" stroke-width="0.6506667182364811" stroke-linejoin="round" stroke-linecap="round" opacity="0.05304923697283922"/>
+<path d="M106.2 33.3l15.5 -11.3" stroke="#bad8f8" fill="none" stroke-width="0.36815196295648445" stroke-linejoin="round" stroke-linecap="round" opacity="0.055311514735366926"/>
+<path d="M70.7 2.9l8.8 -6.4" stroke="#bad8f8" fill="none" stroke-width="0.7455429919322687" stroke-linejoin="round" stroke-linecap="round" opacity="0.06555988359756762"/>
+<path d="M39.6 10.2l9.5 -6.9" stroke="#bad8f8" fill="none" stroke-width="0.698626593550959" stroke-linejoin="round" stroke-linecap="round" opacity="0.0587376440892637"/>
+<path d="M36.9 53l16.2 -11.8" stroke="#bad8f8" fill="none" stroke-width="0.29713254140556444" stroke-linejoin="round" stroke-linecap="round" opacity="0.09468831415273637"/>
+<path d="M82.3 50.5l11.4 -8.3" stroke="#bad8f8" fill="none" stroke-width="0.2957010116687515" stroke-linejoin="round" stroke-linecap="round" opacity="0.09379105692673059"/>
+<path d="M42.2 52.5l10.5 -7.6" stroke="#bad8f8" fill="none" stroke-width="0.7902527786326842" stroke-linejoin="round" stroke-linecap="round" opacity="0.06901081349421796"/>
+<path d="M118.5 59.7l17.6 -12.9" stroke="#bad8f8" fill="none" stroke-width="0.8709670023671198" stroke-linejoin="round" stroke-linecap="round" opacity="0.0702992723860309"/>
+<path d="M108.8 19.8l10.5 -7.7" stroke="#bad8f8" fill="none" stroke-width="0.37355286906638785" stroke-linejoin="round" stroke-linecap="round" opacity="0.09436034450277703"/>
+<path d="M97.8 40.4l6.7 -4.9" stroke="#bad8f8" fill="none" stroke-width="0.6559750672737021" stroke-linejoin="round" stroke-linecap="round" opacity="0.06850360022555273"/>
+<path d="M109.1 66.4l4.2 -3.1" stroke="#bad8f8" fill="none" stroke-width="0.3051932559652223" stroke-linejoin="round" stroke-linecap="round" opacity="0.060204892999122336"/>
+<path d="M37 30.7l13.6 -9.9" stroke="#bad8f8" fill="none" stroke-width="0.6055865549322156" stroke-linejoin="round" stroke-linecap="round" opacity="0.07499034576117544"/>
+<path d="M114.5 19.5l9 -6.5" stroke="#bad8f8" fill="none" stroke-width="0.915883309033645" stroke-linejoin="round" stroke-linecap="round" opacity="0.09414845493582472"/>
+<path d="M55.7 18.9l6.4 -4.6" stroke="#bad8f8" fill="none" stroke-width="0.38334290946058136" stroke-linejoin="round" stroke-linecap="round" opacity="0.0427796280606555"/>
+<path d="M24.2 63.4l6.7 -4.9" stroke="#bad8f8" fill="none" stroke-width="0.4960325840888697" stroke-linejoin="round" stroke-linecap="round" opacity="0.0912745336891499"/>
+<path d="M51.7 42.8l11.8 -8.6" stroke="#bad8f8" fill="none" stroke-width="0.7570516971717829" stroke-linejoin="round" stroke-linecap="round" opacity="0.04034224918360927"/>
+<path d="M53.9 9.9l14.4 -10.5" stroke="#bad8f8" fill="none" stroke-width="0.6358925984920434" stroke-linejoin="round" stroke-linecap="round" opacity="0.05225257130211805"/>
+<path d="M87.2 40.8l13 -9.5" stroke="#bad8f8" fill="none" stroke-width="0.585651355327876" stroke-linejoin="round" stroke-linecap="round" opacity="0.04721498421030817"/>
+<path d="M73.9 31.2l12.3 -9" stroke="#bad8f8" fill="none" stroke-width="0.8272259918214875" stroke-linejoin="round" stroke-linecap="round" opacity="0.06982257326823779"/>
+<path d="M45.6 41.1l11 -8" stroke="#bad8f8" fill="none" stroke-width="0.4510707350033665" stroke-linejoin="round" stroke-linecap="round" opacity="0.056770141684343176"/>
+<path d="M21.4 15.4l10.3 -7.5" stroke="#bad8f8" fill="none" stroke-width="0.5590151667683456" stroke-linejoin="round" stroke-linecap="round" opacity="0.0634222654385596"/>
+<path d="M65.5 8.2l3.3 -2.4" stroke="#bad8f8" fill="none" stroke-width="0.38510343523002394" stroke-linejoin="round" stroke-linecap="round" opacity="0.07408639178568796"/>
+<path d="M89.2 38.1l7.8 -5.7" stroke="#bad8f8" fill="none" stroke-width="0.7503469434847809" stroke-linejoin="round" stroke-linecap="round" opacity="0.0784842291118038"/>
+<path d="M78.2 30.7l7.3 -5.3" stroke="#bad8f8" fill="none" stroke-width="0.5691430529482397" stroke-linejoin="round" stroke-linecap="round" opacity="0.055980698559889894"/>
+<path d="M5.2 35.4l3.6 -2.6" stroke="#bad8f8" fill="none" stroke-width="0.3555439254574217" stroke-linejoin="round" stroke-linecap="round" opacity="0.05500816888176285"/>
+<path d="M74 55.5l5.6 -4.1" stroke="#bad8f8" fill="none" stroke-width="0.8030904508489606" stroke-linejoin="round" stroke-linecap="round" opacity="0.06557299247503887"/>
+<path d="M0.6 49.8l4.1 -3" stroke="#bad8f8" fill="none" stroke-width="0.5440218208609251" stroke-linejoin="round" stroke-linecap="round" opacity="0.08251475780620926"/>
+<path d="M80.4 26.6l1.6 -1.2" stroke="#bad8f8" fill="none" stroke-width="0.7418446344797708" stroke-linejoin="round" stroke-linecap="round" opacity="0.0878712339852337"/>
+<path d="M13.5 5.8l2.5 -1.8" stroke="#bad8f8" fill="none" stroke-width="0.7608915992178449" stroke-linejoin="round" stroke-linecap="round" opacity="0.057625358860299625"/>
+<path d="M88.1 68.4l8.3 -6.1" stroke="#bad8f8" fill="none" stroke-width="0.7071174116186414" stroke-linejoin="round" stroke-linecap="round" opacity="0.09152342226194377"/>
+<path d="M18.2 21l17.7 -12.9" stroke="#bad8f8" fill="none" stroke-width="0.7713732700009706" stroke-linejoin="round" stroke-linecap="round" opacity="0.059050668275007365"/>
+<path d="M118.2 58.7l10 -7.3" stroke="#bad8f8" fill="none" stroke-width="0.8014115520806107" stroke-linejoin="round" stroke-linecap="round" opacity="0.04090361404507589"/>
+<path d="M83.4 32.4l6.9 -5" stroke="#bad8f8" fill="none" stroke-width="0.4205866197499385" stroke-linejoin="round" stroke-linecap="round" opacity="0.04324475112755073"/>
+<path d="M58.6 32.8l11.9 -8.7" stroke="#bad8f8" fill="none" stroke-width="0.8744189206205397" stroke-linejoin="round" stroke-linecap="round" opacity="0.08565835717630496"/>
+<path d="M29.8 20.5l3.7 -2.7" stroke="#bad8f8" fill="none" stroke-width="0.7729205599440824" stroke-linejoin="round" stroke-linecap="round" opacity="0.059540090479208205"/>
+<path d="M10.5 57.5l14.3 -10.4" stroke="#bad8f8" fill="none" stroke-width="0.542624874111556" stroke-linejoin="round" stroke-linecap="round" opacity="0.07527007934649946"/>
+<path d="M38.1 59.9l9.7 -7.1" stroke="#bad8f8" fill="none" stroke-width="0.49115694856790687" stroke-linejoin="round" stroke-linecap="round" opacity="0.08713857669017211"/>
+<path d="M105.2 39.1l4.4 -3.2" stroke="#bad8f8" fill="none" stroke-width="0.36809292283286016" stroke-linejoin="round" stroke-linecap="round" opacity="0.08371575863506447"/>
+<path d="M11.4 12.6l2.4 -1.7" stroke="#bad8f8" fill="none" stroke-width="0.4128761490447802" stroke-linejoin="round" stroke-linecap="round" opacity="0.08110187651873654"/>
+<path d="M107.6 10.6l6.1 -4.5" stroke="#bad8f8" fill="none" stroke-width="0.48614391668054463" stroke-linejoin="round" stroke-linecap="round" opacity="0.04984378306886358"/>
+<path d="M117.9 21.9l6.6 -4.8" stroke="#bad8f8" fill="none" stroke-width="0.8693870066569127" stroke-linejoin="round" stroke-linecap="round" opacity="0.07906961994435155"/>
+<path d="M75.6 8.4l6.5 -4.7" stroke="#bad8f8" fill="none" stroke-width="0.8721431795890179" stroke-linejoin="round" stroke-linecap="round" opacity="0.035038709472882894"/>
+<path d="M100.3 9.5l9.1 -6.6" stroke="#bad8f8" fill="none" stroke-width="0.38638904483355074" stroke-linejoin="round" stroke-linecap="round" opacity="0.0886009093064819"/>
+<path d="M60.5 50.9l17.6 -12.8" stroke="#bad8f8" fill="none" stroke-width="0.3282357380205001" stroke-linejoin="round" stroke-linecap="round" opacity="0.04866605328101015"/>
+<path d="M10.6 51.4l4.8 -3.5" stroke="#bad8f8" fill="none" stroke-width="0.594394625934956" stroke-linejoin="round" stroke-linecap="round" opacity="0.05165951588966861"/>
+<path d="M72.4 46.3l10.6 -7.8" stroke="#bad8f8" fill="none" stroke-width="0.5061927077901516" stroke-linejoin="round" stroke-linecap="round" opacity="0.07384675345329883"/>
+<path d="M74.1 17.2l2.8 -2" stroke="#bad8f8" fill="none" stroke-width="0.3635929750388456" stroke-linejoin="round" stroke-linecap="round" opacity="0.06242752103480861"/>
+<path d="M107.8 16.3l9.2 -6.7" stroke="#bad8f8" fill="none" stroke-width="0.9072102861791898" stroke-linejoin="round" stroke-linecap="round" opacity="0.07868736741304741"/>
+<path d="M66.6 33.3l12.7 -9.3" stroke="#bad8f8" fill="none" stroke-width="0.5854665199506407" stroke-linejoin="round" stroke-linecap="round" opacity="0.06045853634619086"/>
+<path d="M42.9 16.1l1 -0.7" stroke="#bad8f8" fill="none" stroke-width="0.6715511039512004" stroke-linejoin="round" stroke-linecap="round" opacity="0.05340653303005106"/>
+<path d="M116.2 1.1l7.9 -5.8" stroke="#bad8f8" fill="none" stroke-width="0.8619266911511899" stroke-linejoin="round" stroke-linecap="round" opacity="0.0850213702814753"/>
+<path d="M97.5 30.3l11.8 -8.6" stroke="#bad8f8" fill="none" stroke-width="0.5314283900854311" stroke-linejoin="round" stroke-linecap="round" opacity="0.04487250761588687"/>
+<path d="M54 8.3l7.5 -5.5" stroke="#bad8f8" fill="none" stroke-width="0.3322650670969231" stroke-linejoin="round" stroke-linecap="round" opacity="0.059829172121747015"/>
+<path d="M7.7 20.8l5.3 -3.9" stroke="#bad8f8" fill="none" stroke-width="0.8726388296264405" stroke-linejoin="round" stroke-linecap="round" opacity="0.08399780291551623"/>
+<path d="M12 22.5l17.2 -12.6" stroke="#bad8f8" fill="none" stroke-width="0.47035909084619915" stroke-linejoin="round" stroke-linecap="round" opacity="0.04102214019094694"/>
+<path d="M107.3 11.8l6.6 -4.9" stroke="#bad8f8" fill="none" stroke-width="0.3738176685216919" stroke-linejoin="round" stroke-linecap="round" opacity="0.08517429329928676"/>
+<path d="M78 62.9l7.9 -5.8" stroke="#bad8f8" fill="none" stroke-width="0.92744759083141" stroke-linejoin="round" stroke-linecap="round" opacity="0.03515314801603237"/>
+<path d="M107 52l12 -8.8" stroke="#bad8f8" fill="none" stroke-width="0.35720224744510015" stroke-linejoin="round" stroke-linecap="round" opacity="0.0477544132120695"/>
+<path d="M86.1 33l3.6 -2.6" stroke="#bad8f8" fill="none" stroke-width="0.5480087118027772" stroke-linejoin="round" stroke-linecap="round" opacity="0.08783870177941336"/>
+<path d="M0.1 2.3l12.1 -8.8" stroke="#bad8f8" fill="none" stroke-width="0.8713538326469035" stroke-linejoin="round" stroke-linecap="round" opacity="0.07043371967758691"/>
+<path d="M68.5 34.2l12.6 -9.2" stroke="#bad8f8" fill="none" stroke-width="0.45104783576030655" stroke-linejoin="round" stroke-linecap="round" opacity="0.0812439037050325"/>
+<path d="M81.9 63.7l7.3 -5.3" stroke="#bad8f8" fill="none" stroke-width="0.8805399952877966" stroke-linejoin="round" stroke-linecap="round" opacity="0.041987766338040945"/>
+<path d="M46.4 42.9l17.4 -12.7" stroke="#bad8f8" fill="none" stroke-width="0.9109258730760431" stroke-linejoin="round" stroke-linecap="round" opacity="0.08310604206663838"/>
+<path d="M36.2 60.6l15.3 -11.2" stroke="#bad8f8" fill="none" stroke-width="0.3343474026743078" stroke-linejoin="round" stroke-linecap="round" opacity="0.05039662280836917"/>
+<path d="M101.2 1.8l2 -1.4" stroke="#bad8f8" fill="none" stroke-width="0.6019813995631325" stroke-linejoin="round" stroke-linecap="round" opacity="0.06189684223704825"/>
+<path d="M30.2 33.4l17.7 -12.9" stroke="#bad8f8" fill="none" stroke-width="0.5140779984994224" stroke-linejoin="round" stroke-linecap="round" opacity="0.06720807198072229"/>
+<path d="M2.1 38.5l15.2 -11.1" stroke="#bad8f8" fill="none" stroke-width="0.4297156915253567" stroke-linejoin="round" stroke-linecap="round" opacity="0.046227150769544374"/>
+<path d="M108.5 58.2l5.3 -3.9" stroke="#bad8f8" fill="none" stroke-width="0.36528592238914503" stroke-linejoin="round" stroke-linecap="round" opacity="0.04889208563319039"/>
+<path d="M48.2 9.9l2.8 -2" stroke="#bad8f8" fill="none" stroke-width="0.28870769876460906" stroke-linejoin="round" stroke-linecap="round" opacity="0.04425782801083188"/>
+<path d="M32.4 14.9l17.2 -12.5" stroke="#bad8f8" fill="none" stroke-width="0.34633916223251227" stroke-linejoin="round" stroke-linecap="round" opacity="0.0545968900153399"/>
+<path d="M49.4 31.6l10.5 -7.6" stroke="#bad8f8" fill="none" stroke-width="0.898935965010401" stroke-linejoin="round" stroke-linecap="round" opacity="0.08177820890526205"/>
+<path d="M42.4 33.5l16.4 -12" stroke="#bad8f8" fill="none" stroke-width="0.646567149882469" stroke-linejoin="round" stroke-linecap="round" opacity="0.05291582227587506"/>
+<path d="M61.9 45.5l7.6 -5.5" stroke="#bad8f8" fill="none" stroke-width="0.8051811537077563" stroke-linejoin="round" stroke-linecap="round" opacity="0.0691215722701147"/>
+<path d="M2.5 27.5l16.4 -12" stroke="#bad8f8" fill="none" stroke-width="0.8047465551014742" stroke-linejoin="round" stroke-linecap="round" opacity="0.054878608351516825"/>
+<path d="M39.2 4.6l10.1 -7.4" stroke="#bad8f8" fill="none" stroke-width="0.5583335444882203" stroke-linejoin="round" stroke-linecap="round" opacity="0.0859429735555048"/>
+<path d="M116.1 47.2l6.1 -4.5" stroke="#bad8f8" fill="none" stroke-width="0.7475250832771534" stroke-linejoin="round" stroke-linecap="round" opacity="0.08060688976459526"/>
+<path d="M29.7 50.1l8.2 -6" stroke="#bad8f8" fill="none" stroke-width="0.6563848191948538" stroke-linejoin="round" stroke-linecap="round" opacity="0.04419903457593128"/>
+<path d="M95.5 26.5l8.3 -6" stroke="#bad8f8" fill="none" stroke-width="0.3372675136650296" stroke-linejoin="round" stroke-linecap="round" opacity="0.0807017385986176"/>
+<path d="M97.4 35.9l4.6 -3.4" stroke="#bad8f8" fill="none" stroke-width="0.41305733985409954" stroke-linejoin="round" stroke-linecap="round" opacity="0.06220408564768922"/>
+<path d="M37.8 8.5l7.1 -5.2" stroke="#bad8f8" fill="none" stroke-width="0.6091201125966013" stroke-linejoin="round" stroke-linecap="round" opacity="0.037006068714897186"/>
+<path d="M111.1 47l2.7 -2" stroke="#bad8f8" fill="none" stroke-width="0.6943770352305738" stroke-linejoin="round" stroke-linecap="round" opacity="0.0659074880233535"/>
+<path d="M83.6 18.2l17.1 -12.5" stroke="#bad8f8" fill="none" stroke-width="0.4242240350387171" stroke-linejoin="round" stroke-linecap="round" opacity="0.04638679037400838"/>
+<path d="M74.9 31l9.8 -7.2" stroke="#bad8f8" fill="none" stroke-width="0.5384291383197667" stroke-linejoin="round" stroke-linecap="round" opacity="0.04594102218325298"/>
+<path d="M90.8 6.5l13.4 -9.8" stroke="#bad8f8" fill="none" stroke-width="0.4038502529560823" stroke-linejoin="round" stroke-linecap="round" opacity="0.05818782457298964"/>
+<path d="M35.2 0l11.1 -8.1" stroke="#bad8f8" fill="none" stroke-width="0.6698125781630224" stroke-linejoin="round" stroke-linecap="round" opacity="0.056230878700144066"/>
+<path d="M14.6 56l15.8 -11.5" stroke="#bad8f8" fill="none" stroke-width="0.38263697472523756" stroke-linejoin="round" stroke-linecap="round" opacity="0.08758161911395454"/>
+<path d="M117.6 14.2l16.1 -11.7" stroke="#bad8f8" fill="none" stroke-width="0.861328600333691" stroke-linejoin="round" stroke-linecap="round" opacity="0.05713407461630836"/>
+<path d="M14.7 45.7l15.6 -11.4" stroke="#bad8f8" fill="none" stroke-width="0.48617676470716337" stroke-linejoin="round" stroke-linecap="round" opacity="0.040804716919457876"/>
+<path d="M118.8 44l15.9 -11.6" stroke="#bad8f8" fill="none" stroke-width="0.8899744035210342" stroke-linejoin="round" stroke-linecap="round" opacity="0.03867384412496996"/>
+<path d="M12.5 16.6l5.8 -4.3" stroke="#bad8f8" fill="none" stroke-width="0.6198385831340396" stroke-linejoin="round" stroke-linecap="round" opacity="0.045806160043369126"/>
+<path d="M117.3 58l7.4 -5.4" stroke="#bad8f8" fill="none" stroke-width="0.3022020666684034" stroke-linejoin="round" stroke-linecap="round" opacity="0.03962779961741893"/>
+<path d="M38.5 10.9l14.2 -10.3" stroke="#bad8f8" fill="none" stroke-width="0.3197756398375033" stroke-linejoin="round" stroke-linecap="round" opacity="0.0635395768231431"/>
+<path d="M48.9 58.5l16.6 -12.1" stroke="#bad8f8" fill="none" stroke-width="0.8645512349785079" stroke-linejoin="round" stroke-linecap="round" opacity="0.07677904157982163"/>
+<path d="M0.7 39.3l9.2 -6.7" stroke="#bad8f8" fill="none" stroke-width="0.511439186949953" stroke-linejoin="round" stroke-linecap="round" opacity="0.05331523703332769"/>
+<path d="M48 49.1l3.4 -2.5" stroke="#bad8f8" fill="none" stroke-width="0.7213807570195667" stroke-linejoin="round" stroke-linecap="round" opacity="0.07989691334073289"/>
+<path d="M44.5 65.4l15 -10.9" stroke="#bad8f8" fill="none" stroke-width="0.9162464742903815" stroke-linejoin="round" stroke-linecap="round" opacity="0.057568621394489254"/>
+<path d="M100.8 33.1l15.9 -11.6" stroke="#bad8f8" fill="none" stroke-width="0.8466407803616677" stroke-linejoin="round" stroke-linecap="round" opacity="0.07022420355827744"/>
+<path d="M105.5 13l10.8 -7.9" stroke="#bad8f8" fill="none" stroke-width="0.7439525752579573" stroke-linejoin="round" stroke-linecap="round" opacity="0.05816298712192243"/>
+<path d="M40.3 17.6l7.7 -5.6" stroke="#bad8f8" fill="none" stroke-width="0.779125942750427" stroke-linejoin="round" stroke-linecap="round" opacity="0.0866664436700132"/>
+<path d="M75.2 48.1l10.1 -7.4" stroke="#bad8f8" fill="none" stroke-width="0.32543219357516256" stroke-linejoin="round" stroke-linecap="round" opacity="0.07920406933138337"/>
+<path d="M35.3 13.2l3 -2.2" stroke="#bad8f8" fill="none" stroke-width="0.5588320775510893" stroke-linejoin="round" stroke-linecap="round" opacity="0.07937483702989986"/>
+<path d="M15.6 70.2l8.2 -6" stroke="#bad8f8" fill="none" stroke-width="0.5766537573824888" stroke-linejoin="round" stroke-linecap="round" opacity="0.06820310715269443"/>
+<path d="M88.5 24.3l2.3 -1.7" stroke="#bad8f8" fill="none" stroke-width="0.6693587433450664" stroke-linejoin="round" stroke-linecap="round" opacity="0.07214456004888964"/>
+<path d="M96.4 34.1l16.4 -12" stroke="#bad8f8" fill="none" stroke-width="0.8146684479781745" stroke-linejoin="round" stroke-linecap="round" opacity="0.08785586177038768"/>
+<path d="M96.1 64.7l6.6 -4.8" stroke="#bad8f8" fill="none" stroke-width="0.7010699163009739" stroke-linejoin="round" stroke-linecap="round" opacity="0.0693461480431008"/>
+<path d="M110.5 24.5l14.8 -10.8" stroke="#bad8f8" fill="none" stroke-width="0.6242967105630304" stroke-linejoin="round" stroke-linecap="round" opacity="0.06221363995560149"/>
+<path d="M118.3 3.1l12.3 -9" stroke="#bad8f8" fill="none" stroke-width="0.5547884368639386" stroke-linejoin="round" stroke-linecap="round" opacity="0.046008465127557734"/>
+<path d="M77.9 9.5l1.7 -1.2" stroke="#bad8f8" fill="none" stroke-width="0.4067732899527873" stroke-linejoin="round" stroke-linecap="round" opacity="0.09303239106109013"/>
+<path d="M100 65.1l9.8 -7.2" stroke="#bad8f8" fill="none" stroke-width="0.6504631596898955" stroke-linejoin="round" stroke-linecap="round" opacity="0.037245376129748944"/>
+<path d="M115.1 1.6l1.1 -0.8" stroke="#bad8f8" fill="none" stroke-width="0.9172253778098269" stroke-linejoin="round" stroke-linecap="round" opacity="0.07625460151641378"/>
+<path d="M12.1 18.6l7.1 -5.2" stroke="#bad8f8" fill="none" stroke-width="0.3548468280652757" stroke-linejoin="round" stroke-linecap="round" opacity="0.053520550131108874"/>
+<path d="M108.9 35.4l1.5 -1.1" stroke="#bad8f8" fill="none" stroke-width="0.6516564371118585" stroke-linejoin="round" stroke-linecap="round" opacity="0.0885143266774315"/>
+<path d="M30.3 39.4l14.9 -10.9" stroke="#bad8f8" fill="none" stroke-width="0.42166069821997587" stroke-linejoin="round" stroke-linecap="round" opacity="0.08958661382765817"/>
+<path d="M73.8 39.1l10 -7.3" stroke="#bad8f8" fill="none" stroke-width="0.2935093962603758" stroke-linejoin="round" stroke-linecap="round" opacity="0.05368519521257151"/>
+<path d="M4.1 35.8l5.3 -3.9" stroke="#bad8f8" fill="none" stroke-width="0.5304045661540724" stroke-linejoin="round" stroke-linecap="round" opacity="0.0764963093686366"/>
+<path d="M96.1 49.1l2.6 -1.9" stroke="#bad8f8" fill="none" stroke-width="0.5296499026891077" stroke-linejoin="round" stroke-linecap="round" opacity="0.04569979961528434"/>
+<path d="M22.9 24.4l2.8 -2" stroke="#bad8f8" fill="none" stroke-width="0.4202390742861848" stroke-linejoin="round" stroke-linecap="round" opacity="0.04405737180684571"/>
+<path d="M14.4 19.4l13.2 -9.6" stroke="#bad8f8" fill="none" stroke-width="0.7057573754646618" stroke-linejoin="round" stroke-linecap="round" opacity="0.08154240934482887"/>
+<path d="M36.2 57.7l1.1 -0.8" stroke="#bad8f8" fill="none" stroke-width="0.41248233594115935" stroke-linejoin="round" stroke-linecap="round" opacity="0.07013416889828358"/>
+<path d="M79.3 9.4l3 -2.2" stroke="#bad8f8" fill="none" stroke-width="0.44754033580307867" stroke-linejoin="round" stroke-linecap="round" opacity="0.0396545085239478"/>
+<path d="M95.8 40.6l16.8 -12.2" stroke="#bad8f8" fill="none" stroke-width="0.40750099796219774" stroke-linejoin="round" stroke-linecap="round" opacity="0.08200979236839795"/>
+<path d="M26.9 5.6l17.4 -12.7" stroke="#bad8f8" fill="none" stroke-width="0.682462252300448" stroke-linejoin="round" stroke-linecap="round" opacity="0.06112994587334336"/>
+<path d="M51.6 8.2l17.5 -12.8" stroke="#bad8f8" fill="none" stroke-width="0.6248554875072351" stroke-linejoin="round" stroke-linecap="round" opacity="0.08910878776298314"/>
+<path d="M92 19.5l4.7 -3.4" stroke="#bad8f8" fill="none" stroke-width="0.5965310261848062" stroke-linejoin="round" stroke-linecap="round" opacity="0.06610373120340693"/>
+<path d="M80.1 43.2l8.7 -6.4" stroke="#bad8f8" fill="none" stroke-width="0.8101005428098611" stroke-linejoin="round" stroke-linecap="round" opacity="0.08113750818471309"/>
+<path d="M105.3 15l2 -1.4" stroke="#bad8f8" fill="none" stroke-width="0.30660930060157987" stroke-linejoin="round" stroke-linecap="round" opacity="0.037078327146395265"/>
+<path d="M20.7 45.2l5.3 -3.9" stroke="#bad8f8" fill="none" stroke-width="0.5193218836930217" stroke-linejoin="round" stroke-linecap="round" opacity="0.0426522364875545"/>
+<path d="M61.8 32.2l5.1 -3.8" stroke="#bad8f8" fill="none" stroke-width="0.9076074690174346" stroke-linejoin="round" stroke-linecap="round" opacity="0.09488293317141147"/>
+<path d="M24.7 45.5l1.4 -1" stroke="#bad8f8" fill="none" stroke-width="0.8175452721200629" stroke-linejoin="round" stroke-linecap="round" opacity="0.051005094328897584"/>
+<path d="M34.9 54.2l1.2 -0.9" stroke="#bad8f8" fill="none" stroke-width="0.44184394364796764" stroke-linejoin="round" stroke-linecap="round" opacity="0.08218408228232715"/>
+<path d="M5.7 13.7l12.1 -8.9" stroke="#bad8f8" fill="none" stroke-width="0.5240565363941978" stroke-linejoin="round" stroke-linecap="round" opacity="0.0680652779029055"/>
+<path d="M16.1 10.5l13 -9.5" stroke="#bad8f8" fill="none" stroke-width="0.3934716386038213" stroke-linejoin="round" stroke-linecap="round" opacity="0.036645847485235826"/>
+<path d="M3.5 45.2l12.8 -9.3" stroke="#bad8f8" fill="none" stroke-width="0.30836459969559904" stroke-linejoin="round" stroke-linecap="round" opacity="0.060276346209122034"/>
+<path d="M38.8 34.6l6.9 -5" stroke="#bad8f8" fill="none" stroke-width="0.8876100814191672" stroke-linejoin="round" stroke-linecap="round" opacity="0.09062816110236019"/>
+<path d="M44.6 45.9l16 -11.7" stroke="#bad8f8" fill="none" stroke-width="0.5396962057564856" stroke-linejoin="round" stroke-linecap="round" opacity="0.09168893685410215"/>
+<path d="M61.4 63.2l7.8 -5.7" stroke="#bad8f8" fill="none" stroke-width="0.4231125323256071" stroke-linejoin="round" stroke-linecap="round" opacity="0.06198438121331129"/>
+<path d="M92.2 2.8l13.8 -10.1" stroke="#bad8f8" fill="none" stroke-width="0.5086406833346191" stroke-linejoin="round" stroke-linecap="round" opacity="0.09167367430248935"/>
+<path d="M28.6 0.4l7.7 -5.6" stroke="#bad8f8" fill="none" stroke-width="0.4944399191087298" stroke-linejoin="round" stroke-linecap="round" opacity="0.0803895809619639"/>
+<path d="M45 5l12.6 -9.2" stroke="#bad8f8" fill="none" stroke-width="0.58077537293582" stroke-linejoin="round" stroke-linecap="round" opacity="0.042540886061052274"/>
+<path d="M39 32.9l11.5 -8.4" stroke="#bad8f8" fill="none" stroke-width="0.7299520691577123" stroke-linejoin="round" stroke-linecap="round" opacity="0.05756243080020064"/>
+<path d="M13.4 45.4l7.9 -5.8" stroke="#bad8f8" fill="none" stroke-width="0.775316099233607" stroke-linejoin="round" stroke-linecap="round" opacity="0.05601659869822515"/>
+<path d="M11.8 36l9.9 -7.2" stroke="#bad8f8" fill="none" stroke-width="0.28593578345418713" stroke-linejoin="round" stroke-linecap="round" opacity="0.06386577057133698"/>
+<path d="M93.2 11.5l7.9 -5.7" stroke="#bad8f8" fill="none" stroke-width="0.6864817224892237" stroke-linejoin="round" stroke-linecap="round" opacity="0.05699783474299956"/>
+<path d="M114.3 7.7l15.5 -11.3" stroke="#bad8f8" fill="none" stroke-width="0.7117026482344152" stroke-linejoin="round" stroke-linecap="round" opacity="0.065130050075301"/>
+<path d="M110.6 67.9l10.5 -7.7" stroke="#bad8f8" fill="none" stroke-width="0.6796431292265854" stroke-linejoin="round" stroke-linecap="round" opacity="0.06749903795891396"/>
+<path d="M62.1 23.3l11.2 -8.2" stroke="#bad8f8" fill="none" stroke-width="0.5912804006139192" stroke-linejoin="round" stroke-linecap="round" opacity="0.08020244167428578"/>
+<path d="M113.9 8.7l7.2 -5.3" stroke="#bad8f8" fill="none" stroke-width="0.8563623097801406" stroke-linejoin="round" stroke-linecap="round" opacity="0.09235450536820783"/>
+<path d="M113.4 53.4l1.6 -1.2" stroke="#bad8f8" fill="none" stroke-width="0.7148851417819435" stroke-linejoin="round" stroke-linecap="round" opacity="0.08249950114986837"/>
+<path d="M47.8 17.4l8.9 -6.5" stroke="#bad8f8" fill="none" stroke-width="0.6670376145639633" stroke-linejoin="round" stroke-linecap="round" opacity="0.07110965937194864"/>
+<path d="M109.2 2.8l5.4 -3.9" stroke="#bad8f8" fill="none" stroke-width="0.39852834931040576" stroke-linejoin="round" stroke-linecap="round" opacity="0.08170463322974025"/>
+<path d="M88.8 1.2l17.8 -13" stroke="#bad8f8" fill="none" stroke-width="0.4841945205089611" stroke-linejoin="round" stroke-linecap="round" opacity="0.08552057176386965"/>
+<path d="M77.8 33.9l6.7 -4.9" stroke="#bad8f8" fill="none" stroke-width="0.9013704973325928" stroke-linejoin="round" stroke-linecap="round" opacity="0.07874910789716481"/>
+<path d="M101.7 55.4l13 -9.5" stroke="#bad8f8" fill="none" stroke-width="0.5667605182979072" stroke-linejoin="round" stroke-linecap="round" opacity="0.07967978765474623"/>
+<path d="M65.8 27.3l6.4 -4.7" stroke="#bad8f8" fill="none" stroke-width="0.836064035117656" stroke-linejoin="round" stroke-linecap="round" opacity="0.04129891284103455"/>
+<path d="M51.2 63l6.9 -5" stroke="#bad8f8" fill="none" stroke-width="0.6599438404058776" stroke-linejoin="round" stroke-linecap="round" opacity="0.04571929553091494"/>
+<path d="M77.7 40.5l16.6 -12.2" stroke="#bad8f8" fill="none" stroke-width="0.8368593926759714" stroke-linejoin="round" stroke-linecap="round" opacity="0.07522886508155095"/>
+<path d="M92.3 24.7l1.2 -0.9" stroke="#bad8f8" fill="none" stroke-width="0.39495539453577033" stroke-linejoin="round" stroke-linecap="round" opacity="0.05856762732545269"/>
+</pattern></defs>
+<rect x="0" y="0" width="1200" height="1401" rx="20" fill="#101d2d" opacity="1"/>
+<svg x="179" y="9.5" width="111" height="67.1" viewBox="46 101 263 159" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="658" y="57.8" text-anchor="middle" fill="#f4fbff" font-size="50" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="2.3" paint-order="stroke">EasyRAG 的 Agentic RAG 流程</text>
+<path d="M302 74 Q658 66 1014 71" stroke="#72ddd3" fill="none" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M305 77 Q658 68 1008 74" stroke="#aaf5ed" fill="none" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M85.7 114.2 Q609 113.7 1114.5 113.3 Q1141 116.2 1139.4 140.6 Q1140.6 189.1 1140.3 251.9 Q1138.9 276.9 1116.4 275.9 Q587.9 275.7 85.2 275 Q58.2 276.4 60.1 249.2 Q60.4 196.9 60 140.8 Q61.7 114.8 86 116.7Z" stroke="#65c6ac" fill="#123431" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M85.2 113 Q608.5 114.3 1112.4 117 Q1139.8 113.5 1142.2 141.4 Q1138.2 190 1139.6 248.9 Q1140.6 278.7 1113.6 277.1 Q588.3 276.6 85.2 275.2 Q61.2 274.4 62.3 252.3 Q59.9 194.2 60 140.7 Q62.2 117.7 87.8 115.9Z" stroke="#65c6ac" fill="url(#pencil)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".43"/>
+<path d="M97.2 97.6 Q260.3 96.9 418.5 95.1 Q434.9 97.3 437.8 117.1 Q437.8 112.1 437 117.3 Q436.6 137.6 417.2 137.6 Q251.6 138.4 96.5 139.7 Q80.6 135.5 78.2 118.3 Q78.5 118.6 77.9 117.9 Q80.5 93.4 100.3 93.4Z" stroke="#26564e" fill="#26564e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M102.1 95.4 Q259.4 96.1 410 95.6 Q432.2 95.8 434.6 115.6 Q433 115.1 432 115.1 Q431.4 138.7 412.6 135.5 Q253.3 137.3 100.5 136.9 Q80.9 136.1 80.6 115.3 Q80.1 115.4 80.8 117.4 Q81.2 95.8 100.3 93.8Z" stroke="none" fill="url(#pencil)" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M86 104.8q179.5 2 342 1.3" stroke="#65c6ac" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 111.4q179.5 1.9 342 1.8" stroke="#65c6ac" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 130.2q179.5 0.7 342 2" stroke="#65c6ac" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 104.2q179.5 0.9 342 1.4" stroke="#65c6ac" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<text x="257.5" y="125.5" text-anchor="middle" fill="#f4fbff" font-size="31.8" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.4" paint-order="stroke">01  资料接入与增量建库</text>
+<path d="M83.9 329.4 Q612.3 328.7 1114.8 329.2 Q1139.7 326.4 1141.7 353.2 Q1138.9 403.9 1139.1 470.3 Q1139.9 495.9 1113.2 495.6 Q588.7 498 84.2 498 Q61.5 497 61.6 473.1 Q59 413.8 59.7 352.2 Q61.8 326.3 85.7 329.2Z" stroke="#69bcea" fill="#172e46" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M87.3 328.5 Q609.2 329.6 1113.6 326.3 Q1139.3 330.8 1137.1 353.3 Q1138.9 404.5 1139.5 471.2 Q1139.5 496.3 1115.9 498.1 Q591.1 494.9 86.9 494.8 Q61.4 499.4 59.6 469.4 Q61.4 413.4 62.2 355.7 Q60.7 328.4 86.3 327Z" stroke="#69bcea" fill="url(#pencil)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".43"/>
+<path d="M98.1 307.1 Q235 309.8 370.8 306.3 Q389.4 309.8 392 327.6 Q390.8 327.9 390.7 328.9 Q389 349.5 368.7 348.7 Q233.6 349.8 100.6 352.7 Q77.5 352 75.9 330.8 Q77.7 330.8 78.5 327.5 Q78.4 310.5 98.5 307.5Z" stroke="#234e6a" fill="#234e6a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M100.7 307.9 Q238.5 306.9 366 309.4 Q385 307.7 385.9 328.1 Q386.5 326.8 388 328.8 Q387.2 348.1 366.7 348.5 Q228.7 350.2 102.8 351.8 Q81.7 351.3 82.3 330.6 Q79.3 329.1 79.2 328.5 Q82.7 308.8 101.4 308.9Z" stroke="none" fill="url(#pencil)" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M86 320.1q156 -1.6 295 2" stroke="#69bcea" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 328.2q156 -1.7 295 1.7" stroke="#69bcea" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 327.3q156 1.1 295 2.4" stroke="#69bcea" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 327.9q156 0.8 295 2.2" stroke="#69bcea" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<text x="234" y="338.6" text-anchor="middle" fill="#f4fbff" font-size="32" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.4" paint-order="stroke">02  本地索引与存储</text>
+<path d="M83.2 548.2 Q610 547.4 1116.7 548.9 Q1139 549.9 1139.2 572.4 Q1139.6 655.8 1141.5 810.7 Q1140.8 834.4 1114.7 833.7 Q587.5 833.3 86.2 834.6 Q61.7 833.2 58.6 808.6 Q60 664.4 58.5 574.6 Q60.5 549.1 85 548.9Z" stroke="#b2a3f7" fill="#272740" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M87.7 551.1 Q611.4 549.1 1111.4 548 Q1137.1 549.7 1141.4 574.9 Q1142.1 653.7 1137.9 807.1 Q1140.6 836.2 1116.4 835.5 Q589.8 834.3 84.7 834 Q58.9 837.3 62.6 809.6 Q58 665.5 58.2 573.6 Q58.1 549 87 551.9Z" stroke="#b2a3f7" fill="url(#pencil)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".43"/>
+<path d="M96.9 530 Q247.9 526.9 384.8 526.3 Q409.3 529.5 409 552 Q406.9 545.2 405.8 550.5 Q406.5 569 387.5 572.2 Q241.7 571.3 97.8 573.7 Q76.1 572.5 78.9 551.3 Q80.7 550.2 78 549.1 Q80.5 529.2 96.8 526.3Z" stroke="#483f6a" fill="#483f6a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M100.6 528.1 Q245.5 529.7 384.2 527.6 Q404.4 529.5 405.1 549.9 Q404.9 547.5 402.2 550 Q404 572.2 381 569.4 Q240.4 569.4 103.4 572.5 Q80.1 572.6 79.5 551 Q82.3 551.3 81.6 549.2 Q81.6 527.4 103.6 530.4Z" stroke="none" fill="url(#pencil)" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M86 549.6q165 1.4 313 -0.2" stroke="#b2a3f7" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 557.7q165 1.1 313 0.8" stroke="#b2a3f7" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 536.9q165 1.1 313 -2.5" stroke="#b2a3f7" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 558q165 -0.3 313 -1.8" stroke="#b2a3f7" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<text x="243" y="559.3" text-anchor="middle" fill="#f4fbff" font-size="28.5" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.3" paint-order="stroke">03  Agent 选择检索方式</text>
+<g transform="translate(0 52)">
+<path d="M85.6 868 Q609.4 866.9 1115.6 866.6 Q1139.6 866.1 1139.2 892.3 Q1139.5 959 1141.8 1051.8 Q1138.5 1074.8 1114.3 1074.3 Q588.2 1074.8 83.4 1074.1 Q61.3 1076.4 61.6 1048.3 Q59.3 970.7 60.4 891.3 Q59.5 867.2 83.4 865.9Z" stroke="#f3bc76" fill="#372a23" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M88.5 866 Q613.2 865.6 1112.8 869.6 Q1139.7 866 1140.4 892.4 Q1138.7 959 1137.4 1049.9 Q1139.3 1077.7 1113.3 1077.3 Q591.8 1077.6 85 1073 Q62.3 1077.8 58.9 1051.3 Q60.4 969.3 58.4 892.4 Q58 865.9 83.9 868.8Z" stroke="#f3bc76" fill="url(#pencil)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".43"/>
+<path d="M97.5 847.8 Q239.9 848.6 369.9 845.6 Q392 845.6 393.4 869.3 Q391.6 867.2 389.2 868.2 Q392.4 889.2 370.8 890.9 Q229.2 889.1 99.3 887.9 Q76.7 890.3 75.9 866.8 Q79.1 870.3 80.3 867.5 Q76.9 844.8 97.9 844.8Z" stroke="#664428" fill="#664428" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M100.3 846.6 Q235.2 848.8 366.4 848.1 Q386.9 845.4 385.8 867.3 Q388.3 864.9 386.8 869.8 Q386 889 365.7 889.3 Q231.1 890 103.7 889.4 Q79.8 888.2 79.9 868.7 Q82.9 869.6 82.6 866.9 Q81.6 847.1 101.1 847Z" stroke="none" fill="url(#pencil)" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M86 860q156.5 1.9 296 1.7" stroke="#f3bc76" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 851.7q156.5 1.6 296 0.9" stroke="#f3bc76" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 863.4q156.5 -1.5 296 0.4" stroke="#f3bc76" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 868.7q156.5 0.6 296 1" stroke="#f3bc76" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<text x="234.5" y="877.6" text-anchor="middle" fill="#f4fbff" font-size="32" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.4" paint-order="stroke">04  原件核查与补查</text>
+<path d="M83.7 1158.6 Q611 1160.7 1114.6 1158.8 Q1139.3 1158.8 1138.9 1184.2 Q1138.2 1231.8 1141.3 1299.6 Q1139.8 1325.2 1115.6 1324 Q589.7 1325.8 84.6 1322.9 Q59.8 1323.6 58.2 1297.4 Q60.4 1240.9 60.7 1184.2 Q61.1 1160.4 84.9 1160.5Z" stroke="#85c1a6" fill="#173338" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M84.4 1160.8 Q611.2 1157.7 1111.3 1157.5 Q1140.7 1157.5 1138.4 1184.9 Q1137.2 1235.2 1142.1 1295.9 Q1142.2 1325.7 1115.8 1323.1 Q588.6 1324 88.8 1322.6 Q57.8 1324.4 59.2 1300.5 Q59.1 1244.2 61 1187.5 Q59.9 1160.3 88.2 1161.4Z" stroke="#85c1a6" fill="url(#pencil)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity=".43"/>
+<path d="M97 1139.7 Q236.3 1139.2 367.4 1140.6 Q389.6 1139 390.2 1158.2 Q386.7 1156 386.9 1157.9 Q389.5 1182.2 365.9 1181.7 Q231.9 1179.9 99 1182.7 Q75.8 1183 80.5 1160.5 Q79.2 1157.6 75.3 1162.3 Q75.6 1141.2 98.7 1139.7Z" stroke="#235a54" fill="#235a54" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M103.7 1137.2 Q237.5 1139.2 362.2 1137.1 Q384.2 1140 382.2 1158.6 Q382.5 1156.5 385.3 1158.3 Q383.8 1180.3 361.8 1180.7 Q227.8 1182.9 101.1 1182.3 Q82.5 1180.5 80.9 1159.1 Q82.5 1158.6 81.4 1158.4 Q79.8 1138.2 100.2 1138.1Z" stroke="none" fill="url(#pencil)" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M86 1169.7q155 1.3 293 1.5" stroke="#85c1a6" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 1154.3q155 -1 293 1.3" stroke="#85c1a6" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 1153.9q155 1.7 293 -1.5" stroke="#85c1a6" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<path d="M86 1161.8q155 1.7 293 -2.4" stroke="#85c1a6" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>
+<text x="233" y="1169.6" text-anchor="middle" fill="#f4fbff" font-size="32" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.4" paint-order="stroke">05  回答与知识积累</text>
+</g>
+<path d="M96.8 150.2 Q201.1 151.7 298.8 151.2 Q316.3 150.2 316.6 168.7 Q316.6 198.2 315.6 238.6 Q316.3 256.8 299.4 256.7 Q196.3 255.2 97.9 256.8 Q79.8 255.6 79.2 239.1 Q79.2 203.6 80.7 168 Q80.5 150.4 97.5 151.6Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M95.6 150.8 Q201.2 150.4 300.7 150 Q315.8 152.5 316.6 169.7 Q315.2 199.8 315.9 239 Q316 257 301.1 256.3 Q194.4 255.7 96 255.7 Q79.1 255.6 79.7 237.9 Q79.4 203.4 80.7 167.9 Q79.1 152.7 98.2 150.5Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="88.5" y="174.6" width="77" height="58.9" viewBox="352 83 260 199" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="236" y="191.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">本地资料</text>
+<text x="236" y="217.2" text-anchor="middle" fill="#d8e8f6" font-size="18" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">PDF · Zotero</text>
+<text x="236" y="241.2" text-anchor="middle" fill="#d8e8f6" font-size="18" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">Office · 笔记</text>
+<path d="M317 203 Q335.9 203 335.9 191 L335.9 182Q335.9 171 343.9 171L360 171" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(360 171) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M317 203 Q335.9 203 335.9 215 L335.9 222Q335.9 233 343.9 233L360 233" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(360 233) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M376.1 144.9 Q599.5 145.3 811.1 145.6 Q826.5 144.7 826.1 159.1 Q826.8 167.8 827.7 182.7 Q826.4 196.9 811.9 197 Q589.4 196.2 377.5 197 Q362.2 196.4 362.9 182.9 Q362.6 171 362.5 160.6 Q362.7 144.8 377.9 145.4Z" stroke="#dbeffc" fill="#1f3c55" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M375.4 143.7 Q598.7 144.2 811.9 146.7 Q827 145.2 829.1 160.3 Q827.2 167.4 826.6 183.2 Q828.9 195.9 814 196.7 Q589.3 196.4 378.2 197.4 Q362.8 196.2 360.4 183.5 Q362.9 171.1 360.6 160 Q362.6 145.6 375.7 143.8Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="373.5" y="150.2" width="61" height="41.7" viewBox="651 91 256 175" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="629" y="178.9" text-anchor="middle" fill="#f4fbff" font-size="24" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">PDFium  ·  默认按页提取文字</text>
+<path d="M377.6 204.7 Q598.8 205.1 812.1 205.4 Q826.6 205.6 827.2 219.7 Q827.3 231.5 827.9 247.6 Q826.1 263.1 811.1 263.4 Q589.6 263.1 377.5 263 Q362.4 262.7 362 248.6 Q362.7 234.7 362.1 220.6 Q361.1 204.2 376.2 205.6Z" stroke="#dbeffc" fill="#49382e" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M375.9 206.3 Q600 204.8 813.4 205.6 Q825.9 204.4 826.9 219.3 Q827.1 230.2 826.4 247.5 Q826.7 262.2 813.2 262.3 Q588.7 261.9 376 263.4 Q361.2 262.2 361.1 250 Q363.3 233.7 363 221.3 Q363 205.2 376.2 204.3Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="594" y="229.3" text-anchor="middle" fill="#f4fbff" font-size="22" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="0.9" paint-order="stroke">可选版面解析  ·  pdfplumber / Docling</text>
+<text x="594" y="254.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">保留识别到的章节、题注和位置</text>
+<path d="M868 203 Q850.4 203 850.4 191 L850.4 182Q850.4 171 842.4 171L828 171" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M868 203 Q850.4 203 850.4 215 L850.4 222Q850.4 233 842.4 233L828 233" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M850.4 203Q859.2 203.8 868 203" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(868 203) rotate(0) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M887.4 151.3 Q998.9 150.5 1102.9 151.9 Q1120.4 151.1 1119.5 168.3 Q1119.7 198.1 1120.4 238.3 Q1119.5 255.4 1103.4 255.7 Q993.2 255.4 888.5 255.5 Q870.2 255.7 870.3 239.8 Q871.6 204.4 870.1 167.7 Q870.3 151.3 887.6 150.2Z" stroke="#dbeffc" fill="#1e4040" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M886.3 149.6 Q997.9 149.8 1102 152.4 Q1121.5 150.5 1120 169 Q1121 197.6 1119.9 240.2 Q1119.5 257 1103.7 255.5 Q994.1 255.8 887 255.4 Q871.3 255.3 871.5 239.3 Q870.4 204.6 872.1 169.7 Q872.1 152.4 886.8 152.2Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="881" y="166.2" width="74" height="75.7" viewBox="973 75 213 218" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="1033" y="192.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">增量更新</text>
+<text x="1033" y="218.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">只处理变更</text>
+<text x="1033" y="243.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">补齐缺项</text>
+<path d="M996 277Q997.9 300.5 996 324" stroke="#dbeffc" fill="none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(996 324) rotate(90) scale(1.08)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M100.8 359.4 Q609.9 360.4 1099.6 359.1 Q1120.8 359.3 1120.4 379.9 Q1120.2 413.4 1120.1 457.2 Q1119.7 477.1 1099.5 476.4 Q590.1 476.5 100.7 476.2 Q80.6 477.4 79.6 456.1 Q80 417.9 80.9 379.6 Q80.7 360.2 100.6 359.6Z" stroke="#dbeffc" fill="#1f3c55" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M99 361.6 Q611.7 360.4 1099.8 358.6 Q1120.4 360.3 1120.1 380.7 Q1121.6 413.2 1121.9 458.1 Q1119.1 477.4 1100.4 477 Q590.7 477.6 100.1 478.5 Q81.1 477.9 80.8 457 Q79.4 418 79 379.2 Q80 358.8 100.3 359.1Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<path d="M302 372 q2 49 -1 92" stroke="#69bcea" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M671 372 q2 49 -1 92" stroke="#69bcea" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M888 372 q2 49 -1 92" stroke="#69bcea" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6"/>
+<svg x="168.5" y="365.5" width="45.1" height="47" viewBox="83 387 185 193" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="191" y="435.3" text-anchor="middle" fill="#f4fbff" font-size="25" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">关键词检索</text>
+<text x="191" y="464.4" text-anchor="middle" fill="#d8e8f6" font-size="18.8" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">SQLite FTS5 · BM25</text>
+<svg x="455" y="364.5" width="64.1" height="49" viewBox="348 390 250 191" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="487" y="435.3" text-anchor="middle" fill="#f4fbff" font-size="25" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">语义向量  ·  sqlite-vec</text>
+<text x="487" y="464.7" text-anchor="middle" fill="#d8e8f6" font-size="19.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">Qwen3-Embedding-0.6B Q8</text>
+<svg x="746.1" y="366" width="65.8" height="46" viewBox="654 397 253 177" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="779" y="435.3" text-anchor="middle" fill="#f4fbff" font-size="25" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">表格索引</text>
+<text x="779" y="464.4" text-anchor="middle" fill="#d8e8f6" font-size="18.8" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">行列与单元格</text>
+<svg x="978.1" y="365.5" width="51.9" height="47" viewBox="976 382 224 203" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="1004" y="435.3" text-anchor="middle" fill="#f4fbff" font-size="25" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">证据位置</text>
+<text x="1004" y="464.4" text-anchor="middle" fill="#d8e8f6" font-size="18.8" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">文件版本与页码</text>
+<path d="M616 498Q617.9 521.5 616 545" stroke="#dbeffc" fill="none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(616 545) rotate(90) scale(1.08)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(0 26)">
+<path d="M103.7 593.4 Q183.3 594.3 259.1 593.9 Q282.3 594.9 282.4 616.9 Q281.1 664.4 282.2 729.2 Q282.7 752.9 258.9 752.3 Q178.6 752.5 102.6 752.6 Q80.8 751.9 79.6 729.4 Q79.5 673.6 80.9 617 Q80.9 593.5 103.5 593.1Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M101.3 594.7 Q184 592.8 259 592.7 Q283.1 594.5 281.9 615.8 Q280.8 665.6 283.2 729.1 Q281.6 751.1 260.2 753.7 Q178.5 751.3 102.8 753.2 Q80.2 751.4 79.7 729 Q79.2 672.3 80.9 617.1 Q81 595.3 102.6 593.4Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="143.1" y="602.5" width="75.9" height="69" viewBox="51 689 232 211" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="181" y="701.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">用户提问</text>
+<text x="181" y="734.2" text-anchor="middle" fill="#d8e8f6" font-size="21" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">Agent + MCP</text>
+</g>
+<path d="M283 699 H301.9 V615 Q301.9 604 309.9 604 H326" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(326 604) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M909 699 H890.5 V615 Q890.5 604 882.5 604 H867" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M342.8 582.6 Q602.1 581.8 850.7 581.5 Q866.9 582.6 865.4 596.9 Q865.6 601.2 866.6 610.7 Q866.4 626.9 850.5 626.8 Q591.9 625.1 342.2 625.2 Q328.8 625.8 328.5 610.3 Q328.5 603.9 328.4 597.8 Q327.9 581.2 342.6 582.6Z" stroke="#f3cd7c" fill="#493e31" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M341.3 582.9 Q603.6 582.4 850.3 582.7 Q867.9 580.9 865.5 597.1 Q866.8 602.2 866.3 611.4 Q868 626 852 626.1 Q590.6 627.2 342.6 626.3 Q328.9 625.1 327.8 612.3 Q326.9 604 326.5 596.6 Q327.5 582.8 342 580.9Z" stroke="#f3cd7c" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="597" y="611.6" text-anchor="middle" fill="#ffe4a0" font-size="23" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#ffe4a0" stroke-width="1" paint-order="stroke">看目录  →  选章节  →  读本节或整章</text>
+<g transform="translate(0 52)">
+<path d="M301.9 604 H326" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(326 604) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M301.9 647 V673 H326" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(326 673) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M301.9 673 V732Q301.9 743 309.9 743L326 743" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(326 743) rotate(0) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M342.8 582.6 Q602.1 581.8 850.7 581.5 Q866.9 582.6 865.4 596.9 Q865.6 601.2 866.6 610.7 Q866.4 626.9 850.5 626.8 Q591.9 625.1 342.2 625.2 Q328.8 625.8 328.5 610.3 Q328.5 603.9 328.4 597.8 Q327.9 581.2 342.6 582.6Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M341.3 582.9 Q603.6 582.4 850.3 582.7 Q867.9 580.9 865.5 597.1 Q866.8 602.2 866.3 611.4 Q868 626 852 626.1 Q590.6 627.2 342.6 626.3 Q328.9 625.1 327.8 612.3 Q326.9 604 326.5 596.6 Q327.5 582.8 342 580.9Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="597" y="611.6" text-anchor="middle" fill="#f4fbff" font-size="23" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">指定 DOI 或原页  →  直接定位</text>
+<path d="M343.6 634.1 Q434.3 634.8 522.9 634.6 Q537.2 635.4 536.8 650.8 Q537.7 670 537.2 696.7 Q536.9 711.4 521.7 712.8 Q429.8 711.3 342.5 711.2 Q327.9 711.9 328.2 696.9 Q327.6 674.4 328.5 649.5 Q327.1 635.8 343.3 634.4Z" stroke="#dbeffc" fill="#1e4040" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M342.6 636.4 Q434.8 634.9 522.8 636.6 Q538.4 634.7 536.3 648.8 Q537.3 670.5 539 697 Q536.4 712 522.8 711.7 Q431.9 711.4 343.1 712 Q327.1 713.5 328.5 697.2 Q326.3 674.2 328 649.5 Q326.6 635.6 341.5 633.8Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="338" y="646.3" width="44" height="53.5" viewBox="672 662 204 248" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="459" y="665.6" text-anchor="middle" fill="#f4fbff" font-size="23" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">混合检索</text>
+<text x="459" y="695.3" text-anchor="middle" fill="#d8e8f6" font-size="18.3" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">BM25 + 向量</text>
+<path d="M539 673Q554.5 672.8 570 673" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(570 673) rotate(0) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M587.8 635.1 Q722.6 635.6 851.2 635.6 Q865.9 634.3 866.5 650.6 Q865.2 669 866.5 696.4 Q865.6 711.5 851.7 711.5 Q716.3 711.5 586.1 712.2 Q572 712 571.9 697 Q572.8 674.1 572.8 650.1 Q572.4 635.8 587.3 635.2Z" stroke="#dbeffc" fill="#49382e" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M585.2 636.3 Q721.1 634.6 850.8 635.3 Q867.9 635.3 866.9 648.5 Q867.4 670 866.5 696.9 Q868 713.6 851.7 711.7 Q716.9 714 587 713.6 Q572.4 711.7 571.7 696.2 Q570.6 673 571.9 649.8 Q572.7 633.8 588 635.4Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="719" y="664.3" text-anchor="middle" fill="#f4fbff" font-size="22" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="0.9" paint-order="stroke">融合排名 · 按需重排</text>
+<text x="719" y="695.3" text-anchor="middle" fill="#d8e8f6" font-size="18.4" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">Qwen3-Reranker-0.6B Q8</text>
+<path d="M343.1 721.5 Q601.8 720.4 851.8 721.2 Q865.4 720.9 865.4 736.5 Q866.1 741.6 865.4 750.4 Q865.2 765.2 850.8 765.9 Q591 764.1 342.8 765.1 Q327.3 765.6 327.7 750.6 Q328.3 742.4 327.9 736.1 Q327.7 721.4 343.1 720.1Z" stroke="#dbeffc" fill="#313150" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M343 721.3 Q602.1 720.8 850.1 720.7 Q864.9 721.6 867.5 735.8 Q866.9 739.7 866 751.5 Q866.7 764.5 851.4 764.7 Q590.5 764.9 342.9 764.3 Q327 763.8 326.4 752 Q328.2 742.5 327.6 736.4 Q327.1 722.7 343.1 719.7Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="597" y="750.4" text-anchor="middle" fill="#f4fbff" font-size="22.5" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">最多对照 6 篇 PDF  ·  逐篇查找所需字段</text>
+<path d="M890.5 604 H867" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M890.5 647 V673 H867" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M890.5 673 V732Q890.5 743 882.5 743L867 743" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(0 26)">
+<path d="M890.5 673Q899.8 672.2 909 673" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(909 673) rotate(0) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M932.9 593.2 Q1016.7 593.5 1097.1 594.7 Q1120.1 594.2 1120.7 615.5 Q1120.8 666 1119.1 729.9 Q1119.3 751.9 1098.5 751.7 Q1012.7 751.5 932.3 752.4 Q911.3 751.1 910.4 729.4 Q910.7 672.9 910.4 616.3 Q911.3 594.9 933.1 593.8Z" stroke="#dbeffc" fill="#1f3c55" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M931.6 594.9 Q1016.2 593.5 1097.8 593.5 Q1121.9 593.5 1121.7 617.3 Q1119.5 666.5 1120.9 730.2 Q1119 750.9 1097.7 752.8 Q1014.1 753.4 934.3 753.1 Q910.3 753.3 911 729.9 Q911.6 674.4 910.2 617.7 Q911.9 595.7 933.8 594.5Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="961" y="602.8" width="110" height="72.4" viewBox="945 698 275 181" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="1016" y="703.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">候选原页</text>
+<text x="1016" y="734.5" text-anchor="middle" fill="#d8e8f6" font-size="19" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">按文献归集</text>
+</g>
+<g transform="translate(0 52)">
+<path d="M1015 784Q1016.9 823.5 1015 863" stroke="#dbeffc" fill="none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(1015 863) rotate(90) scale(1.08)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M914.9 906.4 Q1011.7 905.4 1102.5 906 Q1120.8 905.6 1119.4 923 Q1120.4 970.8 1120.2 1033.1 Q1120.7 1050.4 1103.1 1050.3 Q1006.4 1050.3 914.5 1051.3 Q897.1 1051.3 897.6 1033.8 Q898.7 977.8 898.7 923.5 Q897.6 906.2 914.1 906.7Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M914.3 905.6 Q1011.2 905.8 1104.9 904.9 Q1119.8 906.6 1119.4 923.7 Q1121.2 972.9 1120.5 1034.6 Q1119.5 1050 1102.1 1051.9 Q1006.1 1050.4 915.3 1052.7 Q898.4 1050.3 898 1034.8 Q898 977.6 898.1 923.1 Q897.9 905.1 914.7 905.6Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="968.7" y="912.5" width="80.6" height="63" viewBox="42 988 252 197" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="1009" y="1002.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">回读原件</text>
+<text x="1009" y="1031.2" text-anchor="middle" fill="#d8e8f6" font-size="18.2" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">核对文献与版本</text>
+<path d="M897 979 Q878.5 979 878.5 967 L878.5 932Q878.5 921 870.5 921L855 921" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(855 921) rotate(180) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M897 979L855 979" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(855 979) rotate(180) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M897 979 Q878.5 979 878.5 991 L878.5 1026Q878.5 1037 870.5 1037L855 1037" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(855 1037) rotate(180) scale(0.78)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M395.2 898.8 Q622.5 898.3 840.3 899.8 Q852.2 898.1 853.5 912.6 Q852.1 919.3 853.1 929.3 Q853.8 943.1 839.3 942.4 Q613.4 943 396.9 942.5 Q382.5 943.4 383.8 929.7 Q383 921.8 382.1 912.1 Q382.3 899.7 395.4 899.5Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M394.6 898.5 Q623.7 899.7 839.1 900.1 Q854.1 898.9 853.9 913.7 Q853 919.9 854.3 930.5 Q852.2 944.7 839.9 944.2 Q612.7 943.8 396.6 944.7 Q381.5 943 382.7 931.2 Q384.4 920.1 382.8 911.4 Q382.1 900.6 395 898.7Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="618" y="928.6" text-anchor="middle" fill="#f4fbff" font-size="23" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">正文  ·  核对章节边界、原句与上下文</text>
+<path d="M396 949.6 Q623.6 949.7 840.1 950 Q852.8 949.3 853.1 963.1 Q853.7 976.1 852.6 995.4 Q852.4 1007.1 840.8 1007.7 Q614.1 1007.4 396.8 1008.5 Q382.1 1007.6 383.8 995.5 Q382.4 979.7 383.9 962.5 Q383.1 950.5 396.5 949.3Z" stroke="#dbeffc" fill="#49382e" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M395 950.7 Q621.9 950.2 840.3 950.4 Q852.1 951.3 852.5 964.2 Q852.1 975.3 854.4 995.4 Q853.1 1007.5 840.5 1009.6 Q614.7 1009.8 394.9 1009.3 Q383.8 1009.4 382.7 995 Q383.4 978.5 383.2 963.2 Q383.1 949.4 397.3 950.5Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="394" y="958.8" width="86" height="40.4" viewBox="332 1028 266 125" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="661" y="973.3" text-anchor="middle" fill="#f4fbff" font-size="22" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="0.9" paint-order="stroke">表格  ·  核对表头、行列和脚注</text>
+<text x="661" y="998.2" text-anchor="middle" fill="#d8e8f6" font-size="18.2" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">按需 OCR  ·  PaddleOCR-VL-1.8</text>
+<path d="M395.4 1015 Q623.3 1014.8 840.6 1015.3 Q852.1 1014.7 852.9 1027.3 Q853.2 1035 853.5 1046.6 Q852.7 1058.6 839.6 1059.9 Q613.4 1059.7 395.1 1058.8 Q383.6 1059.9 383.7 1045.8 Q383.2 1037 383.1 1027.8 Q383.5 1014.8 396.5 1014.8Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M394.9 1015.5 Q623.5 1016.1 840.7 1015.9 Q854.9 1015.3 854.3 1028 Q852.9 1035.5 853.5 1045.9 Q853.2 1058 838.9 1059.5 Q612.2 1059.8 396.1 1059.3 Q382 1058.6 383.3 1046.9 Q381.5 1038.6 383.8 1027.5 Q382.2 1015.7 396.8 1015.5Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<text x="618" y="1044.6" text-anchor="middle" fill="#f4fbff" font-size="23" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1" paint-order="stroke">图片  ·  搜图注，核对原图与图例</text>
+<path d="M341 979 Q359 979 359 967 L359 932Q359 921 367 921L382 921" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M341 979L382 979" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M341 979 Q359 979 359 991 L359 1026Q359 1037 367 1037L382 1037" stroke="#dbeffc" fill="none" stroke-width="2.45" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M359 979Q350 978.6 341 979" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(341 979) rotate(180) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M97.1 905.6 Q212.9 905.1 322.2 906.8 Q339 905.9 338.2 923.9 Q339.2 970.7 338.2 1033.7 Q339.9 1051.9 322.6 1050.4 Q206 1051.7 97 1050.2 Q80.9 1051.6 80.8 1033.9 Q79.6 978.1 80.3 923.5 Q80 906.6 96.2 905.7Z" stroke="#dbeffc" fill="#1e4040" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M97.5 905 Q213.3 904.8 323.4 905.1 Q338.7 904.6 339.4 921.9 Q338.6 970.2 340.3 1033.7 Q339.1 1050.7 323 1052.4 Q205.6 1051.8 96.6 1051.9 Q80.5 1052.3 78.6 1035.9 Q78.6 977.8 78.4 922.1 Q79.1 905.9 95.5 907.2Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="94" y="918.8" width="76" height="60.5" viewBox="654 997 255 203" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="250" y="945.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">逐项核查</text>
+<text x="250" y="972.3" text-anchor="middle" fill="#d8e8f6" font-size="18.4" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">组别 · 单位 · 时间</text>
+<path d="M99 986 q112 -1 221 0" stroke="#65c6ac" fill="none" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" />
+<text x="210" y="1011.3" text-anchor="middle" fill="#d8e8f6" font-size="18.4" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">有冲突时并列出处</text>
+<text x="210" y="1036.3" text-anchor="middle" fill="#d8e8f6" font-size="18.4" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">证据不足就标明缺口</text>
+<path d="M210 1076Q211.9 1103 210 1130" stroke="#dbeffc" fill="none" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(210 1130) rotate(90) scale(1.08)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(0 30)">
+<path d="M96.1 1162.9 Q237.8 1162.4 371.3 1163.7 Q389.7 1163.7 388.8 1180.7 Q388.2 1213.8 389.7 1257.7 Q388.4 1273.4 371.4 1273.5 Q231.3 1274.1 96.4 1273.6 Q79.4 1273.5 80.1 1257.6 Q80 1219.1 80.3 1179.2 Q79.4 1163.4 96.6 1162.1Z" stroke="#dbeffc" fill="#1f3c55" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M98.1 1163 Q237.9 1161.8 370.9 1163.1 Q388.6 1161.9 389.7 1181.5 Q389.3 1213.9 389 1255.8 Q390.1 1274.6 372.8 1273.4 Q231.4 1273.6 97.6 1275 Q79.8 1274.3 80 1257.8 Q80.1 1219.4 78.9 1178.9 Q79.9 1162.9 98 1164.6Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="97.1" y="1177" width="83.8" height="82" viewBox="365 677 227 222" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="280" y="1200.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">Agent 作答</text>
+<text x="280" y="1229.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">本地或云端模型</text>
+<text x="280" y="1256.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">引文直达原页</text>
+<path d="M390 1219Q410 1219.5 430 1219" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(430 1219) rotate(0) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M448.1 1163.7 Q595.3 1163.4 733.7 1163.4 Q750.1 1163.9 750.9 1179.4 Q751 1213.1 751.6 1256.2 Q751.4 1273.2 733.1 1274.7 Q588.7 1274 448.4 1273.2 Q431.7 1274.9 431.9 1256.8 Q432.2 1218.9 431.2 1179.8 Q432.1 1163.3 449.8 1162.8Z" stroke="#dbeffc" fill="#202f45" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M448.6 1162.5 Q595.3 1163.8 734.5 1161.6 Q750.4 1162.2 752.1 1178.6 Q752.4 1214.1 749.9 1257.4 Q751.8 1275.7 733 1275.3 Q587.5 1273.7 449.5 1273.7 Q431 1273.8 433.4 1258.6 Q430.8 1220 431.4 1179.5 Q432.8 1163.1 449.9 1161.6Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="445" y="1187.7" width="92" height="60.6" viewBox="945 698 275 181" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="640" y="1201.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">整理证据表</text>
+<text x="640" y="1230.5" text-anchor="middle" fill="#d8e8f6" font-size="19" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">撰写综述 · 导出</text>
+<text x="640" y="1256.2" text-anchor="middle" fill="#d8e8f6" font-size="18" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">Word · MD · HTML</text>
+<path d="M752 1219Q772 1219.8 792 1219" stroke="#dbeffc" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(792 1219) rotate(0) scale(0.86)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#dbeffc" fill="#dbeffc" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M811.3 1163.9 Q960.3 1162.7 1102.2 1163.7 Q1119.5 1163.3 1120.1 1179.4 Q1119.4 1212.2 1120.7 1257.1 Q1120.7 1274.9 1102.7 1274.6 Q953.3 1274.4 810.4 1274.5 Q793.4 1273.9 794.6 1256.1 Q794.9 1218.4 793.1 1180.7 Q793.7 1162.1 810.2 1163.4Z" stroke="#dbeffc" fill="#1e4040" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M810.8 1162.7 Q962 1161.6 1103.6 1163.3 Q1119.5 1163.2 1121.3 1180.6 Q1121.3 1214 1119.6 1256.4 Q1120.8 1274.4 1102.7 1275.8 Q953 1275 810.1 1274.9 Q793.3 1275.2 793.9 1257.4 Q794.6 1217.5 795.2 1181.1 Q793.8 1163.1 812.4 1162.6Z" stroke="#dbeffc" fill="url(#pencil)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity=".47" />
+<svg x="807" y="1177.8" width="96" height="80.4" viewBox="951 984 258 216" overflow="hidden"><image width="1254" height="1254" xlink:href="route-art.webp"/></svg>
+<text x="1006" y="1200.6" text-anchor="middle" fill="#f4fbff" font-size="26" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#f4fbff" stroke-width="1.1" paint-order="stroke">按需保存结论</text>
+<text x="1006" y="1229.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">关联条件与证据</text>
+<text x="1006" y="1256.3" text-anchor="middle" fill="#d8e8f6" font-size="18.5" font-weight="500" font-family="'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif">跨对话复用</text>
+</g>
+</g>
+<path d="M80 1031 H45 Q24 1031 24 1008 V720 Q24 699 45 699 H77" stroke="#ffbd68" fill="none" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 7"/>
+<g transform="translate(0 26)">
+<g transform="translate(77 673) rotate(0) scale(1.1)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#ffbd68" fill="#ffbd68" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+</g>
+<g transform="translate(0 52)">
+<path d="M24 822 H93" stroke="#ffbd68" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="19" y="817" width="10" height="10" rx="5" fill="#ffbd68" opacity="1"/>
+<rect x="90" y="802" width="498" height="40" rx="20" fill="#392920" opacity="1"/>
+<path d="M109.6 802.6 Q343.4 801.7 567.2 802.8 Q588.9 801.6 588.3 822.3 Q587.4 820.1 587.8 822.8 Q587.5 842.6 567.6 842.1 Q334.7 842 109.6 842.2 Q89.9 841.4 89.1 822.7 Q90.3 822.1 89.1 821.6 Q90.6 802.7 110 801.2Z" stroke="#ffbd68" fill="none" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" />
+<text x="339" y="829.9" text-anchor="middle" fill="#ffbd68" font-size="25.5" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#ffbd68" stroke-width="1.1" paint-order="stroke">①  定向补查  ·  只查缺失的研究或字段</text>
+</g>
+<path d="M1121 1301 H1153 Q1178 1301 1178 1276 V235 Q1178 203 1148 203 H1122" stroke="#54dfc3" fill="none" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(1122 203) rotate(180) scale(1.12)">
+<path d="M-13 -6 Q-8 -2.2 0 0 Q-7 2 -13 6 Q-10 0 -13 -6Z" stroke="#54dfc3" fill="#54dfc3" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(0 52)">
+<path d="M1096 1110 H1178" stroke="#54dfc3" fill="none" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="1173" y="1105" width="10" height="10" rx="5" fill="#54dfc3" opacity="1"/>
+<rect x="560" y="1090" width="542" height="40" rx="20" fill="#163933" opacity="1"/>
+<path d="M579.1 1090.9 Q836 1089.5 1082.2 1090.6 Q1101.5 1089.1 1102.2 1110 Q1102.4 1107.7 1102.9 1110.4 Q1102.9 1129.4 1082.4 1130.6 Q826.1 1129.3 579.6 1130.9 Q560.3 1130.9 559.2 1109.1 Q560.1 1109.7 560.9 1109.7 Q560.4 1090.7 580.7 1090.1Z" stroke="#54dfc3" fill="none" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" />
+<text x="831" y="1117.9" text-anchor="middle" fill="#54dfc3" font-size="25.5" font-weight="500" font-family="'Comic Sans MS','KaiTi','STKaiti','Microsoft YaHei',sans-serif" stroke="#54dfc3" stroke-width="1.1" paint-order="stroke">②  资料更新  ·  用新证据复核旧结论</text>
+</g>
+</svg>

@@ -1,5 +1,7 @@
 # 示例验证与评测方法
 
+[多篇文献对照实测](comparison-benchmark.md)记录多篇取证和按需补查对检索覆盖、答案、等待时间与 OpenAI 用量的影响。
+
 [项目首页](../README.md) · [使用指南](guide.md) · [原页定位](#page-coverage) · [云端盲测](#agent-comparison) · [本地模型](#local-agent) · [后台查表](#table-timing) · [自己试测](#如何用自己的资料做评测)
 
 <a id="page-coverage"></a>

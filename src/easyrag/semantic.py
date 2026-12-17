@@ -11,6 +11,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import socket
 from threading import Lock
 from time import monotonic, sleep
 from urllib.error import URLError
@@ -89,29 +90,34 @@ def _loopback(endpoint: str) -> str:
     return endpoint.rstrip("/")
 
 
-def _request(endpoint: str, path: str, payload: dict | None = None) -> dict:
+def _request(endpoint: str, path: str, payload: dict | None = None, *, timeout=None) -> dict:
     opener = build_opener(ProxyHandler({}), _NoRedirect())
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = Request(_loopback(endpoint) + path, data=data, headers={"Content-Type": "application/json"})
     try:
-        with opener.open(req, timeout=120 if payload is not None else 3) as response:
+        with opener.open(req, timeout=timeout or (120 if payload is not None else 3)) as response:
             return json.load(response)
     except (URLError, TimeoutError, ValueError) as error:
         raise BackendUnavailable(f"Ollama request failed at {endpoint}: {error}") from error
 
 
-def _model_catalog(endpoint: str) -> dict:
+def _listening(endpoint):
+    """Bound the Windows refused-connection delay for a managed local server."""
+    url = urlsplit(_loopback(endpoint))
     try:
+        with socket.create_connection((url.hostname, url.port or 80), timeout=.12):
+            return True
+    except OSError:
+        return False
+
+
+def _model_catalog(endpoint: str) -> dict:
+    settings = os.getenv("EASYRAG_OLLAMA_MODELS")
+    if not settings or os.getenv("EASYRAG_MANAGED_OLLAMA_URL") != endpoint:
         return _request(endpoint, "/api/tags")
-    except BackendUnavailable:
-        settings = os.getenv("EASYRAG_OLLAMA_MODELS")
-        if not settings or os.getenv("EASYRAG_MANAGED_OLLAMA_URL") != endpoint:
-            raise
     with _OLLAMA_START:
-        try:
+        if _listening(endpoint):
             return _request(endpoint, "/api/tags")
-        except BackendUnavailable:
-            pass
         try:
             root = Path(settings).expanduser().resolve(strict=True)
             env = dict(os.environ, OLLAMA_HOST=endpoint, OLLAMA_MODELS=str(root),
@@ -127,10 +133,12 @@ def _model_catalog(endpoint: str) -> dict:
             raise BackendUnavailable(f"Could not start the configured local Ollama: {error}") from error
         until = monotonic() + 12
         while monotonic() < until and process.poll() is None:
-            try:
-                return _request(endpoint, "/api/tags")
-            except BackendUnavailable:
-                sleep(0.4)
+            if _listening(endpoint):
+                try:
+                    return _request(endpoint, "/api/tags")
+                except BackendUnavailable:
+                    pass
+            sleep(.08)
         raise BackendUnavailable(f"Managed Ollama did not start. See {root / 'easyrag-ollama.log'}")
 
 

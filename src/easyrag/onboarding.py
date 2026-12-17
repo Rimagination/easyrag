@@ -20,7 +20,8 @@ from .local_encoder import standard_models
 from . import managers
 from .references import REFERENCE_SUFFIXES, tagged_text_type
 from .sources import (ARCHIVE_KINDS, MANAGER_KINDS, _resolve_attachment, attachment_under,
-                      folder_records, local_path, readonly_sqlite, zotero_discovery_database)
+                      digest_file, folder_records, local_path, needs_content_check, readonly_sqlite,
+                      zotero_discovery_database)
 
 
 PRIVACY = ("索引保存在本机。检索结果、路径、摘录及按需读取的页图会交给当前智能体，"
@@ -176,7 +177,7 @@ def _connect(index, locations, errors):
                 index.add_source(name, source.kind, str(source.path),
                                  str(source.linked_base) if source.linked_base else None)
                 taken.add(name)
-            report = index.refresh(name, pdf_parser="pdfium")
+            report = index.refresh(name, pdf_parser=None if previous else "pdfium")
             results.append({**source.result(), **report})
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
             errors.append({**source.result(), "error": str(error)})
@@ -326,12 +327,17 @@ def _library_preview(root, kind, base, stamp):
 
 
 def preview_source(index, kind, path=None, linked_base=None):
-    """Read names and metadata only. The digest also binds the approval to the current scope."""
+    """Bind approval to the selected scope without parsing or indexing attachments."""
     digest = hashlib.sha256()
+    checked = set()
 
     def stamp(file):
         info = file.stat()
         digest.update(json.dumps((str(file), info.st_ino, info.st_size, info.st_mtime_ns)).encode())
+        if file not in checked and needs_content_check(file, info):
+            # Only hash the explicitly selected local files. No content leaves this process.
+            digest.update(digest_file(local_path(file)).encode("ascii"))
+            checked.add(file)
 
     registered = _registered(index)
     if kind == "example":
@@ -372,6 +378,8 @@ def preview_source(index, kind, path=None, linked_base=None):
                 raise ValueError("请选择独立的附件目录。")
             source = SourceLocation("zotero", root, base)
             stamp(root)
+            if wal := attachment_under(root.parent, root.name + "-wal"):
+                stamp(wal)
             details = _summarize_zotero(source, stamp)
         else:
             raise ValueError("请核对资料类型和附件目录。")
@@ -384,6 +392,8 @@ def preview_source(index, kind, path=None, linked_base=None):
     details.update(source.result(), privacy=PRIVACY, action="refresh" if existing else "connect",
                    excludes="跳过符号链接、目录联接及仅云端占位文件。暂不支持网络盘。"
                             "如路径位于同步目录，已下载内容会被索引，副本同步由操作系统管理。")
+    if checked:
+        details["content_check"] = "时间戳精度不足时，本机按文件内容校验变更。预览不解析附件正文，也不建库。"
     if kind != "example" and standard_models():
         details["embedding"] = "确认接入后，在本机生成检索向量。已有索引沿用原模型，只补齐本来源的缺失向量。"
     digest.update(json.dumps(details, sort_keys=True).encode())

@@ -32,8 +32,17 @@ def quote_contains(value, quote):
     # A final full stop can terminate a sentence. Do not match inside a decimal
     # or accept a positive observation from a signed negative value.
     prefix = r"(?<![\d.+-])" if needle[:1].isdigit() else r"(?<![\d.])"
+    # Whitespace removal joins a preceding page heading or numbered line to
+    # a prose witness. The numeric boundary only applies to numeric starts.
     pattern = prefix + re.escape(needle) + r"(?!\d|\.\d)"
-    return bool(needle and any(re.search(pattern, literal(part)) for part in re.split(r"…+|\.{3,}", quote)))
+    if not needle:
+        return False
+    for part in re.split(r"…+|\.{3,}", quote):
+        if re.search(pattern, literal(part)):
+            return True
+        if needle[0].isalpha() and any(re.match(pattern, literal(part[m.end():])) for m in re.finditer(r"[\d.]\r?\n", part)):
+            return True
+    return False
 
 
 def numbers(text):

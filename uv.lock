@@ -505,10 +505,11 @@ wheels = [
 
 [[package]]
 name = "easyrag"
-version = "0.1.99"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },
+    { name = "cryptography" },
     { name = "defusedxml" },
     { name = "mcp" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -527,6 +528,7 @@ semantic = [
 [package.metadata]
 requires-dist = [
     { name = "bibtexparser", specifier = ">=1.4.3,<2" },
+    { name = "cryptography", specifier = ">=42,<52" },
     { name = "defusedxml", specifier = ">=0.7.1,<1" },
     { name = "mcp", specifier = ">=1.27,<2" },
     { name = "numpy", specifier = ">=1.26,<3" },

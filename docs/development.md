@@ -1,6 +1,6 @@
 # EasyRAG 开发指南
 
-[回到首页](../README.md) · [用户指南](guide.md) · [示例验证](benchmarks.md)
+[回到首页](../README.md) · [用户指南](guide.md) · [示例验证](benchmarks.md) · [优化目标与选型规则](optimization.md)
 
 这里的命令默认在仓库根目录执行。使用 Windows 安装包的读者可以直接在 Codex 里提问。
 
@@ -21,6 +21,26 @@
 - 仅卸载插件会保留用户数据。确需清理时先查看范围，经确认后使用 `clear <新隔离目录> --confirm CLEAR`，先做校验备份再移出。额外的 `--include-history` 含历史课题和稿件，`--include-preferences` 涉及共用写作偏好，`--include-logs` 涉及已识别的本机日志，须分别确认。清理后旧链接可能失效。归档导入缓存、共享模型及未识别文件保留。此操作可恢复，不承诺彻底擦除。
 
 EasyRAG 通过本地 MCP 服务（stdio）向 AI Agent 提供科研资料检索工具，同时提供 Codex 插件和 CLI。它返回论文、证据原文、PDF 物理页、可用的页内位置与对应文件版本。Agent 可以逐页阅读、查看表格和核对已引用的证据。
+
+## 在多个会话之间复用只读检索服务
+
+需要跨进程复用模型和内存中的已有向量时，可以单独启动 `easyrag --home <已有索引目录> resident --port 8744`。服务仅监听本机 127.0.0.1。默认的 stdio 入口保持可用。普通插件进程不会自动接入另一个进程的常驻服务。
+
+1. 让服务和客户端继承同一个随机环境变量 `EASYRAG_RESIDENT_TOKEN`。使用密码学安全的随机源生成至少 32 个随机字节，编码为无填充的 URL 安全 Base64。密钥不要放在命令行、项目或配置文件中。
+2. 先核对已有索引对应的嵌入服务和重排模型。为服务进程设置所需的 `EASYRAG_WORKSPACE_SOURCES` 来源白名单。不同权限范围用独立的服务、端口与密钥。拥有密钥的本机客户端可以读取该范围内的资料。
+3. 客户端使用 Streamable HTTP MCP，地址为 `http://127.0.0.1:8744/mcp`，Bearer 认证变量名为 `EASYRAG_RESIDENT_TOKEN`。一次查询只选一个检索入口。此入口只提供只读工具，添加和刷新来源仍用原入口。停止服务用 Ctrl+C。
+4. 用 `easyrag_investigate` 批量核查 PDF，每次 1 至 12 项，每项保留原问题 `question` 和 1 至 10 个 `fields`。按已知信息填写原文检索词 `terms`、题名片段 `title`、作者原名 `author`（多位作者用分号分开，每位都须匹配）、发表年 `year` 和 `doi`，不猜测缺失信息。字段可用短标签，或用 `metric` 与可选 `group`、`comparator`、`condition`、`unit`、`significance`。
+
+   有题名、作者或 DOI 线索时，先看 `identity.requested` 和 `identity.state`。年份仅作附加约束。`front_page_match` 表示候选通过了首页和元数据核对，同名作者、封面或缺失署名仍需核实。`ambiguous`、`unresolved` 或原件不符时，按原文作者、题名或 DOI 独立搜索并打开目标页。
+
+   每题至多一次全库换词，每篇候选至多导航前 600 段，常规补查至多 3 页和 2 处页界。跨语言时可在已有结果之外补查 1 页。按 `refs` 读取同一响应中的 `evidence` 和 `documents`。`literal` 只确认原文数值。保留已核实字段，按 `recovery.fields`（从 1 开始）和 `search_keys` 独立复查候选、冲突和缺失项。逐项核对条件、图表、跨页续句的 `check_pages` 和出处，扫描页按需 OCR。混合检索或本地重排不可用时留意降级警告。
+
+   批量取证调用 `easyrag_extract_evidence` 时优先一次按序返回。仅需分批时传入 `stream=true`，按从 1 开始的 `position` 对应原始问题。收到 `partial` 先处理这批，收到 `partial` 或 `pending` 后只传相同来源与 `job_id` 续取，直至 `complete`。同页补充句单独标识，不能跨句拼接比较对象或数值。保留年月和阶段词。`conditions` 仅提示摘录中的条件，`separate_conditions` 提醒区分同文中的不同阶段或口径。检查 `unconfirmed_conditions`，定向取值时排除 `period_mismatch` 和 `other_condition`。带年月标题的报告若出现 `possible_value_conflict`，请并列原页和数值，勿自行合并。条件识别是有限的中英文规则，未标记也须核对分组。任务编号仅在当前服务有效。
+   可在首轮按题提供 `retry_queries`，与问题一一对应，每题至多一个备选表达（不超过 600 字符，空字符串跳过）。只对未命中、关键标识缺失、条件未确认或上下文不足的问题补查一次。相同检索在批内复用，来源范围、原始问题与必需标记不变。初次已报告冲突或来源不可用时不自动补查。流式结果按原位置只交付一次，续取无需再传备选词。
+   补查可汇总同一文档、同一版本、同一物理页中不同片段的检索词，只用来定位候选页。数值仍取自重新打开的原页。\`header_matches\` 仅列出在页首匹配到的提问线索，不证明论文身份或指标与数值的对应关系。
+   触发补查后，`retry` 为 `review` 表示新候选待核，`conflict` 要求核对分歧，`no_improvement` 或 `unavailable` 表示沿用首轮结果。不要把备选问题当作判据，也不要原样重试。必要时独立查阅原件。
+   具备独立查库能力时，调用和续取都可传 `compact=true`。中英文混合问题里，若年份、拉丁字母名称或缩写等线索全部未见于标题及摘录，只返回补查提示和省略数量。该启发式可能漏掉有用摘录，默认关闭压缩。每项的 `handoff.status` 和 `handoff.action` 提示下一步。先读已返回的证据，按条件或表头消歧，冲突并列两侧出处。无命中可改换检索词，非 PDF 命中改查原生位置，来源已变化或断开则重新检查版本与权限。工具报错时保留上批结果，使用仍有权限的普通检索或原件阅读。禁止用旧缓存绕过权限。
+   Python 本地流程可对本次响应调用 `fallback.draft(model, question, labels, item)`。它使用已配置的本地生成模型，按字段返回从 1 开始的摘录编号和核查动作。仅 `VERIFIED / literal_pair` 表示摘录中存在独立的标签与数值原文，引用前还要判断研究对象和条件。批处理用 `fallback.draft_batch(model, questions, labels, items)`，本批模型不可用时跳过后续生成，保留原始取证结果，单题格式错误只影响该题。该适配器不在默认 MCP 路径加载生成模型，也不会自动连接云端。
 
 ## 批量查证多篇论文
 
@@ -65,6 +85,10 @@ uv run easyrag search "练习间隔与记忆保持" --profile deep --variant "sp
 
 ## 从全库检索到原文查证
 
+初次对照若有缺项，保持问题、资料范围、研究描述及顺序不变，将原先的研究编号传给 `retry_studies`，例如 `[2, 3]`。补查按文内低频词和单位重新选择局部原页，返回的编号沿用原请求。应只补未完成项。题名相近、缩写歧义、指标口径不一致时需人工复核。
+
+多篇 PDF 比较使用 `easyrag_compare_evidence(question, studies, sources)`。可把公共指标放在 `question`，在 `studies` 传入 1 至 6 条研究描述，也可在原问题中用 ①②③ 编号。工具最多返回 6 段原页摘录。`studies[].passage_numbers` 从 1 开始编号，指向 `passages`。研究编号只标识请求位置。先核对文件身份、原页和指标，再使用取值。检查 `missing_studies`、`unavailable` 和 `warnings`，避免将读取失败解释为原文未报告。相同资料来源范围适用于全部子查询。
+
 多字段抽取、跨论文比较和综述使用证据判断流程。`easyrag_begin_evidence_check` 保留原问题、来源、论文范围和纳入条件，用各项要求的检索词补充首轮召回，返回简明的篇目候选。`easyrag_record_evidence` 把回读核过的数值或结论绑定到具体要求，并按 DOI、文件和已知重复数据归并研究。`easyrag_follow_up_evidence` 每轮只定位一个缺项或反例方向，返回最多一个原页位置。
 
 达到要求、等待读原页、局部缺证、已用完本轮检索预算和需要库外补查是不同的状态。库外选择仅对当前问题生效。开放式综述会安排反例或适用边界检查，系统综述仍需独立的检索与筛选方案。回答引用和证据表可带上本次 `check_id`，以便后续复核。
@@ -76,6 +100,8 @@ Windows 用户可以用 `scripts/install_workspace_autostart.ps1` 将已安装�
     uv run easyrag --home <现有索引目录> workspace
 
 在浏览器里创建课题，选择全库或指定资料范围，然后直接提问。问答、逐项证据和手写笔记保存在索引目录的 research.sqlite。点选证据可看原页或单元格，课题支持导出 Markdown 和 Excel。关闭工作台以后，可用同一命令和索引目录重新打开课题。自定义 Codex 数据目录可通过 CODEX_HOME 指定。
+
+工作台发起的 Codex 课题问答若返回答案却未记录成功的资料查询，会在原有 420 秒时限和资料范围内重试一次，可能增加一次主控调用。仍未查证时提示失败，不把未查当成无结果。越界工具调用直接拒绝。普通 MCP 接入由外部 Agent 控制，插件无法拦截未调用工具便提交的回答。
 
 1. 用 `status` 查看每个来源的 PDF 数、物理页数、需 OCR 页数、不可用附件和向量覆盖。有已注册模型时，`pending_evidence` 显示尚未向量化的片段数。上次刷新失败的文件见来源的 `summary`。
 2. 全库检索时先找相关文档，分别搜问题中的方法、结果或对照条件。拿到 `document_id` 后用 `document` 查章节、图表页和缺文字的物理页。章节与图表来自索引解析，内置 PDF 解析识别部分标题和图表题注。
@@ -108,6 +134,18 @@ uv run easyrag search "孵化期胚胎心率与鸟巢捕食" --table-query "clut
 用 `easyrag_read_page(tables=true)` 查看表格，再用 `easyrag_read_cell` 按页、表、行、列读取单元格。页、表、行、列从 1 开始，表头占一行。单元格带原文件哈希、物理页锚点与 PDF 点坐标。把单元格的 `bbox` 传给 `easyrag_render_page` 可直接看原表对应区域。图中印出的数值保留面板、系列和位置，颜色或无标注曲线表达的值保留待核状态。
 
 中英文目录分开注册时，可用 `--source papers-en --source papers-zh --balance-sources --limit 10`。两个来源各检索 5 篇，再按各自的名次交错展示。MCP 对应参数为 `sources` 和 `balance_sources`。
+
+### 按章节定位证据
+
+三个 MCP 工具共用当前工作区的来源限制，只读本地索引和对应版本的原件。每次读取时按需构建目录，无需迁移旧库。
+
+1. `easyrag_outline(document_id)` 返回按阅读顺序排列的节点。首项是全文根节点。用 `section_id`、`parent_id` 和 `depth` 还原层级，按 `subtree_chars` 估算阅读量。默认每批 80 项，最多 200 项。续页把 `next_offset` 作为 `offset`，同时传入原 `revision`。
+2. `easyrag_read_section(document_id, section_id)` 默认包含下级，每批最多 20 个片段，正文预算 `max_chars` 默认 4500，可设 256 到 12000。保持 `include_children` 不变，按返回的 `next_offset` 续读，空值表示读完。原片段 `easyrag_read(evidence_id)` 的 `quote[char_start:char_end]` 对应本次引文，字符范围从零开始，右端不含。文件或目录变化后需重取章节编号。
+3. `easyrag_page_coverage(document_id, first_page=1, limit=50)` 按 PDF 物理页返回核查信号。每批最多 100 页，续页使用 `next_page`。疑似缺失、识别文本和边界不确定的页面都需回到原件核实。`text_bbox` 仅在能安全转换坐标时给出，原点在左上角，单位为 PDF 点。`block_bbox` 是整块位置，可能大于当前引文。
+
+当 `structure.strategy=body` 时，`body_outline` 在原索引的行起点上结合 PDF 字体和相邻字框判断标题，双向扫描节号，撤销会切断后续同前缀子节的低置信度分段。跨行标题仅合并目录标签。恢复连续阅读范围后再分配证据归属和偏移量，每次仍遵守字符预算。明确的新章与已索引边界不会被补读越过。对已识别的正文编号，含下级读取返回 `section_check`，其中 `numbered_descendants` 统计同前缀后代，`restored_breaks` 统计撤销的分段。编号跳跃或归属不明时标记 `review` 并返回复查页。未启用该检查时字段为空。此检查不判断图像中的标题或原文提取是否完整。
+
+无原生书签的 PDF 会先检查印刷目录。目录响应中的 `structure` 提供解析策略、印刷目录页、正文匹配项数和页码偏移。节点的 `origin=printed_toc` 代表标题与正文对齐，`inferred` 代表由正文推断。索引原文保持不变，按节返回会跳过识别出的重复页眉页脚。真正的章节末尾若疑似断句，工具会在剩余字符预算内核对当前原页，必要时检查同节下一页。补读最多 700 字符。若 `end_check.status=original_continuation`，`quote` 仅为候选续文，`page_text_start` 和 `page_text_end` 对应原页文字层换行标准化后的字符范围，不计入已索引章节长度。若为 `review_original` 或 `page_unreadable`，需要回查原页。不要将补读文字当成原证据编号中的原句。
 
 ### 让智能体复核表格缺项
 
@@ -289,3 +327,9 @@ Windows 用户可以在 `%LOCALAPPDATA%\EasyRAG\table-reader.json` 中填写以�
 ```
 
 标准安装会准备视觉依赖。手动配置时需支持 CUDA 的 PyTorch、兼容的 Transformers 和本地模型文件。安装包不包含权重。模型在独立进程中离线读取裁剪图。原表文字、行列或单位无法核对时，结果保留为待核。扫描件可用 `easyrag_read_page` 的 `table_bbox` 指定 PDF 左上角坐标系下的矩形，按左、上、右、下填写，单位为磅。请对照原图核实返回的行列和合并关系。将 `auto` 设为 `false` 可关闭自动识别，单次跳过可用 `table_reader="native"`。
+
+### 常驻服务启动与表文核对
+
+常驻入口在注册 MCP 工具时并行加载向量快照与重排器。仅当索引端点与显式托管地址一致且配置了本地模型目录时，才预热嵌入模型。先校验模型指纹，预热只发送固定短词。调用方可在准备完成前接入工具，首次检索仍等待实际模型可用。请把进程启动、预热和真正交付分别计时，重叠部分只计一次。
+
+批量取证在已验证的同一版本原页内，核对有明确行条件、列指标和单位的数值及正文。发现超出舍入误差的差异时保留 \`table_prose_conflicts\` 的表页、行列、正文页及原句。部分带“上表中，本期”的表下注释会返回 \`table_note\`。未命中规则不代表数值一致。跨页续表、合并表头无法唯一定位、扫描件仍需专用表格工具复核。

@@ -1,12 +1,13 @@
 [project]
 name = "easyrag"
-version = "0.1.99"
+version = "0.2.0"
 description = "Local scholarly retrieval and verifiable PDF evidence for research agents"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "bibtexparser>=1.4.3,<2",
+    "cryptography>=42,<52",
     "defusedxml>=0.7.1,<1",
     "mcp>=1.27,<2",
     "numpy>=1.26,<3",

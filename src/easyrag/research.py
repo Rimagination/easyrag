@@ -207,6 +207,18 @@ def lookup_page_number(index, paper, focus, query, variants):
     return _page_plan(index, paper, focus, query, variants)[0]
 
 
+_ABSTRACT = re.compile(
+    r"(?im)^[ \t]*(?:[ivxlcdm]+[ \t]+)?(?:摘[ \t]*要|a[ \t]*b[ \t]*s[ \t]*t[ \t]*r[ \t]*a[ \t]*c[ \t]*t\b)"
+    r"(?![ \t]*(?:\.{2,}|…|[·•]{2,}|[0-9ivx]+[ \t]*$))[ \t]*[:：.—–-]?[ \t]*")
+
+
+def abstract_heading(body):
+    """Match a heading after front matter, ignoring contents entries and inline mentions."""
+    if re.search(r"(?im)^[ \t]*(?:table of contents|目[ \t]*录)[ \t]*$", body):
+        return None
+    return _ABSTRACT.search(body)
+
+
 def _section_hint(pages, default, focus, query, variants):
     from collections import Counter
     from .index import terms
@@ -223,7 +235,7 @@ def _section_hint(pages, default, focus, query, variants):
     for page, parts in sorted(pages.items()):
         body = "\n".join(parts)
         if focus == "abstract":
-            if page <= 4 and re.search(r"摘\s*要|\babstract\b", body, re.I):
+            if page <= 24 and abstract_heading(body):
                 return page
             continue
         if focus == "table":
@@ -353,13 +365,17 @@ def open_lookup_page(index, paper, focus="best", query="", variants=()):
             "text": text[:8500], "truncated": len(text) > 8500, "referenced_tables": refs, **extra}
 
 
-def rerank_scores(query, previews):
-    if (directory := os.getenv("EASYRAG_RERANK_MODEL")) and not local_encoder.standard_models():
-        return _local_scores(Path(directory), query, previews)
+def start_reranker():
     weights = Path(os.getenv("EASYRAG_RERANK_GGUF") or local_encoder.encoder_cache() / RERANKER_MODEL).expanduser().resolve()
     if not weights.is_file() or weights.stat().st_size != RERANKER_SIZE or local_encoder.model_digest(weights) != RERANKER_SHA:
         raise BackendUnavailable("The local research reranker weights are unavailable or have a different checksum.")
-    port, key = local_encoder.research_server(weights, RERANKER_SHA, ranking=True)
+    return local_encoder.research_server(weights, RERANKER_SHA, ranking=True)
+
+
+def rerank_scores(query, previews):
+    if (directory := os.getenv("EASYRAG_RERANK_MODEL")) and not local_encoder.standard_models():
+        return _local_scores(Path(directory), query, previews)
+    port, key = start_reranker()
     response = local_encoder._request(port, key, "/v1/rerank", {"query": query, "documents": previews})
     scores = {row["index"]: float(row["relevance_score"]) for row in response["results"]}
     if set(scores) != set(range(len(previews))) or any(not isfinite(score) for score in scores.values()):

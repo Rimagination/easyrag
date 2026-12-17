@@ -73,7 +73,10 @@ class PaddleProcess:
                        ENGINE, "serve"]
                 self._child = child = subprocess.Popen(
                     cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                    cwd=tmp.parent, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    # Serve receives absolute task directories. A persistent worker must
+                    # not hold the first job's directory open on Windows.
+                    cwd=Path(config["python"]).resolve().parent, env=env,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 self._identity = identity
         timeout = Timer(120+210*len(images), child.kill)
         timeout.daemon = True

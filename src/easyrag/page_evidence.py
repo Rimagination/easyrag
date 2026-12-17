@@ -90,6 +90,7 @@ def import_page_layers(index, manifest: Path):
         raise ValueError("Expected an EasyRAG page evidence manifest")
     totals = {"updated": 0, "unchanged": 0, "unmatched": [], "spans": 0}
     verified_paths = {}
+    changed_sources = set()
     visited = set()
     with index.connect(write=True) as db:
         db.execute(_PAGE_SCHEMA)
@@ -141,6 +142,10 @@ def import_page_layers(index, manifest: Path):
                     totals["spans"] += 1
                 db.execute("INSERT OR REPLACE INTO page_layers VALUES(?,?,?,?)", (doc_id, page, version, payload))
                 totals["updated"] += 1
+                changed_sources.add(doc["source"])
+    if changed_sources:
+        from .knowledge_sync import on_refresh
+        totals.update(on_refresh(index, changed_sources))
     return totals
 
 

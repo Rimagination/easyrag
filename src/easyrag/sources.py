@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from contextlib import closing
 from dataclasses import dataclass, field
+from functools import lru_cache
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -30,6 +32,30 @@ class Record:
     metadata: dict = field(default_factory=dict)
     blocks: list[Block] = field(default_factory=list)
     uri: str | None = None
+
+
+@lru_cache(maxsize=64)
+def _precise_windows_volume(root: str, device: int) -> bool:
+    """Cache filesystem type by drive and volume serial, never by drive letter alone."""
+    import ctypes
+
+    name = ctypes.create_unicode_buffer(64)
+    ok = ctypes.windll.kernel32.GetVolumeInformationW(root, None, 0, None, None, None, name, len(name))
+    return bool(ok and name.value.upper() in {"NTFS", "REFS"})
+
+
+def needs_content_check(path: Path, stamp: os.stat_result) -> bool:
+    """A matching size and write time cannot rule out edits on coarse clocks."""
+    if os.name == "nt":
+        # Registered local paths exclude directory junctions and mount points.
+        return not _precise_windows_volume(path.absolute().anchor, stamp.st_dev)
+    # FAT timestamps on non-Windows mounts also fall on 10 ms boundaries.
+    return stamp.st_mtime_ns % 10_000_000 == 0
+
+
+def digest_file(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def readonly_sqlite(path: Path) -> sqlite3.Connection:

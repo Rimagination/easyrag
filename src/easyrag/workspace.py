@@ -9,6 +9,7 @@ from time import time
 from uuid import uuid4
 
 from .documents import is_native_text_location
+from .evidence_state import cell_id, refresh_saved, work_id
 from .measurements import cell_value, measurement_issue, quote_contains
 
 PREVIEW_AGE = 30 * 86400
@@ -35,6 +36,12 @@ class Workspaces:
                 );
                 CREATE TABLE IF NOT EXISTS evidence_checks (
                     id TEXT PRIMARY KEY, revision INTEGER NOT NULL, payload TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS knowledge_links (
+                    unit_id TEXT NOT NULL, claim TEXT NOT NULL, origin TEXT NOT NULL,
+                    origin_id TEXT NOT NULL, row_number INTEGER NOT NULL,
+                    relationship TEXT NOT NULL, rationale TEXT NOT NULL,
+                    PRIMARY KEY (unit_id, origin, origin_id, row_number)
                 );
             """)
 
@@ -94,7 +101,9 @@ class Workspaces:
             if project is None:
                 raise KeyError("找不到此课题。")
             rows = db.execute("SELECT * FROM questions WHERE project_id=? ORDER BY created DESC", (project_id,))
-            questions = [{**dict(row), "outcome": json.loads(row["outcome"]) if row["outcome"] else None}
+            versions = {}
+            questions = [{**dict(row), "outcome": refresh_saved(self.index, json.loads(row["outcome"]), versions=versions)
+                          if row["outcome"] else None}
                          for row in rows]
         return {**dict(project), "scope": json.loads(project["scope"]), "questions": questions}
 
@@ -143,7 +152,7 @@ class Workspaces:
     def preview(self, preview_id):
         with self.connect() as db:
             row = dict(self._preview_row(db, preview_id))
-            return {**row, "outcome": json.loads(row["outcome"])}
+            return {**row, "outcome": refresh_saved(self.index, json.loads(row["outcome"]))}
 
     def archive_preview(self, preview_id, *, project_id=None, name=None):
         if project_id is not None and (not isinstance(project_id, str) or not re.fullmatch(r"[0-9a-f]{32}", project_id)):
@@ -213,7 +222,7 @@ def check_findings(index, scope, response, *, max_findings=24):
     for item in items:
         ref = item["reference"]
         row = {key: item[key] for key in ("field", "group", "unit", "note")}
-        row.update(status="待核", value="", proof=None)
+        row.update(status="待核", value="", proof=None, evidence_state="candidate")
         findings.append(row)
         if ref is None:
             continue
@@ -246,6 +255,7 @@ def check_findings(index, scope, response, *, max_findings=24):
                     "row": ref["row"], "column": ref["column"], "quote": cell["text"],
                     "row_labels": cell.get("row_label_path", []), "column_labels": cell.get("column_label_path", []),
                 }
+                row["proof"]["evidence_id"] = cell_id(doc_id, found["file_sha256"], *coords)
                 if cell.get("role") == "native_cell":
                     row["proof"]["native_table"] = True
                 if found.get("section_path"):
@@ -258,6 +268,10 @@ def check_findings(index, scope, response, *, max_findings=24):
                     row["note"] = "提取值与原单元格文字不一致。"
                     continue
             else:
+                if not ref.get("evidence_id"):
+                    raise ValueError("缺少引文编号。")
+                if ref["evidence_id"].startswith("cell:"):
+                    raise ValueError("单元格须按表、行和列核对。")
                 found = index.read(ref["evidence_id"], context=0)
                 locator = found["locator"]
                 if scope and found["source"] not in scope:
@@ -280,6 +294,8 @@ def check_findings(index, scope, response, *, max_findings=24):
                 literal = item["value"]
                 anchored = locator.get("physical_page") or is_native_text_location(locator.get("location"))
                 if found["source_state"] != "same_version" or not anchored:
+                    if found["source_state"] in {"changed", "unavailable"}:
+                        row["evidence_state"] = "stale"
                     row["note"] = "当前证据没有可核对的原页、段落或表格位置。"
                     continue
                 if not quote_contains(literal, found["quote"]):
@@ -291,7 +307,9 @@ def check_findings(index, scope, response, *, max_findings=24):
                     continue
                 if witness := item.get("measurement"):
                     row["proof"]["measurement"] = witness
-                row.update(value=literal, status="已定位")
+                proof = row["proof"]
+                proof["work_id"] = work_id(proof["document_id"], proof["file_sha256"], proof.get("doi"))
+                row.update(value=literal, status="已定位", evidence_state="verified")
         except (KeyError, TypeError, ValueError, OSError, sqlite3.Error) as error:
             row["note"] = f"原文定位未通过复核。{error}"
     parts = _answer_parts(response["summary"], findings)

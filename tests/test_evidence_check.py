@@ -79,7 +79,7 @@ class EvidenceCheckTest(TestCase):
             result = self.checks.follow_up(check, {("copy-one", 6)})
             self.assertEqual(result["next_step"], "review_original")
             self.assertEqual(result["pending_pages"], [{"document_id": "copy-one", "physical_page": 7,
-                                                        "title": "Survey", "evidence_id": "e7"}])
+                                                        "title": "Survey", "evidence_id": "e7", "evidence_state": "candidate"}])
             self.assertEqual(self.checks.follow_up(check)["next_step"], "review_original")
             search.assert_called_once()
             self.assertEqual(search.call_args.args[1]["document_ids"], ["copy-one"])
@@ -104,6 +104,7 @@ class EvidenceCheckTest(TestCase):
         result = self.checks.record(check, [self.finding("independent", relationship="contradicts")], set())
         self.assertEqual(result["reason"], "requirements_met_with_disagreement")
         self.assertEqual(result["coverage"][0]["status"], "mixed")
+        self.assertEqual(result["coverage"][0]["evidence_state"], "conflict")
 
     def test_outside_evidence_needs_consent_and_cannot_escape_a_project_or_paper(self):
         outside = EvidenceObservation(requirement="cover", finding={"field": "cover", "value": "35.4%",

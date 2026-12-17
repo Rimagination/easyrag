@@ -1,7 +1,10 @@
 from io import BytesIO
+import json
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 from pypdf import PdfWriter
@@ -10,6 +13,36 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from easyrag.documents import render_pdf_preview
 from easyrag.index import Index
 from easyrag.workspace import PREVIEW_AGE, Workspaces, _answer_parts
+from easyrag import workspace_agent
+
+
+class WorkspaceLookupTest(unittest.TestCase):
+    def run_events(self, *events):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "answer.json"
+            def run(command, **kwargs):
+                self.assertLessEqual(kwargs["timeout"], 420)
+                self.assertFalse(path.exists())
+                index = process.call_count - 1
+                path.write_text(json.dumps({"attempt": index + 1}), encoding="utf8")
+                return CompletedProcess(command, 0, events[index], "")
+            with patch.object(workspace_agent.subprocess, "run", side_effect=run) as process:
+                return workspace_agent._run_question(["codex"], root, {}, path)
+
+    def test_empty_run_gets_one_fresh_attempt_only(self):
+        ok = json.dumps(dict(type="item.completed", item=dict(
+            type="mcp_tool_call", server="easyrag", tool="easyrag_search", status="completed")))
+        self.assertEqual(self.run_events(ok), {"attempt": 1})
+        self.assertEqual(self.run_events("", ok), {"attempt": 2})
+        self.assertEqual(self.run_events(ok.replace('"completed"', '"failed"'), ok), {"attempt": 2})
+        with self.assertRaisesRegex(RuntimeError, "未确认成功检索"):
+            self.run_events("", "")
+
+    def test_out_of_scope_call_is_never_retried(self):
+        with self.assertRaisesRegex(RuntimeError, "以外的工具"):
+            self.run_events(json.dumps(dict(type="item.completed", item=dict(
+                type="mcp_tool_call", server="other", tool="easyrag_search", status="completed"))))
 
 
 class WorkspaceCitationTest(unittest.TestCase):

@@ -112,7 +112,7 @@ def _extract(task):
     return doc, planned, aliases, grids, failed
 
 
-def build_table_index(index, sources=(), document_ids=(), workers=1):
+def build_table_index(index, sources=(), document_ids=(), workers=1, *, changed_ids=None):
     if not 1 <= workers <= 12:
         raise ValueError("Table indexing workers must be between 1 and 12")
     path = table_index_path(index.home)
@@ -141,7 +141,7 @@ def build_table_index(index, sources=(), document_ids=(), workers=1):
             for doc in documents:
                 if old.get(doc["id"]) == (doc["digest"], doc["file_sha256"]):
                     report["reused"] += 1
-                else:
+                elif changed_ids is None or doc["id"] in changed_ids:
                     pending.append(doc)
             if not document_ids:
                 active = {doc["id"] for doc in documents}

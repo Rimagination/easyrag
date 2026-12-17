@@ -54,6 +54,17 @@ def payload(root=ROOT):
     version = meta["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version) or meta["name"] != "easyrag":
         raise ValueError("Unexpected plugin identity")
+    if tuple(map(int, version.split("."))) < (0, 2, 0):
+        modules = [m for m in modules if m not in {"numeric_evidence", "sections", "page_coverage",
+                                                  "printed_outline", "body_outline"}]
+    if version in {f"0.1.{n}" for n in range(87, 106)}:
+        modules.remove("knowledge_table")
+    if version in {f"0.1.{n}" for n in range(87, 105)}:
+        modules.remove("knowledge_zh")
+    if version in {f"0.1.{n}" for n in range(87, 103)}:
+        modules.remove("evidence_state")
+    if version in {f"0.1.{n}" for n in range(87, 100)}:
+        modules = [m for m in modules if m not in {"figures", "knowledge", "knowledge_model", "knowledge_sync"}]
     if version in {f"0.1.{n}" for n in range(87, 99)}:
         modules = [m for m in modules if m not in {"components", "paddle_table", "table_alignment", "table_jobs"}]
     if version in {f"0.1.{n}" for n in range(87, 97)}:

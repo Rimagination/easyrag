@@ -1,14 +1,14 @@
 {
   "name": "easyrag",
-  "version": "0.1.99",
+  "version": "0.2.0",
   "license": "MIT",
-  "description": "Search local papers, reports and notes and return evidence linked to the original source.",
+  "description": "Search local papers and keep research claims linked to the evidence for and against them.",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "EasyRAG",
-    "shortDescription": "用你的论文、报告和笔记回答问题，点引文核对原文。",
-    "longDescription": "直接说出你想判断的事，或贴一段准备写进报告的话。EasyRAG 帮你找依据、对照不同研究的条件，指出哪些说法需要修改。可查本地文件夹和文献库，点引文回到 PDF 原页。Windows x64 开源测试，安装需联网或有依赖缓存。",
+    "shortDescription": "查本地文献，积累研究结论，随时核对原文和反例。",
+    "longDescription": "从本地文献核对原文、比较研究。可用本机 Ollama 批量提取候选知识元，归并同义结果，刷新资料源时更新。机器提取和已经复核的证据分开显示。Windows x64 开源测试，安装需联网或有依赖缓存。",
     "category": "Education & Research",
     "capabilities": [
       "Interactive",
@@ -17,7 +17,7 @@
     "defaultPrompt": [
       "用 EasyRAG 查示例库，Linden 研究的两组成绩差多少？",
       "用 EasyRAG 查查，这句话能写进论文吗？",
-      "用 EasyRAG 对比这两篇论文，为什么结论不一样？"
+      "用 EasyRAG 对照新论文和上次保存的结论，哪些地方需要修改？"
     ],
     "brandColor": "#176B5D"
   }

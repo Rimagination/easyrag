@@ -130,6 +130,7 @@ class BackgroundTables(unittest.IsolatedAsyncioTestCase):
             "import json,sys,pathlib\n"
             "for line in sys.stdin:\n"
             "    p = pathlib.Path(json.loads(line))\n"
+            "    assert pathlib.Path.cwd() != p.parent\n"
             "    (p/'0.json').write_text('{}')\n"
             "    print(json.dumps(dict(ok=True)),flush=True)\n", encoding="utf8")
         with patch("easyrag.page_assist.__file__", str(script)):

@@ -8,6 +8,7 @@ import logging
 import os
 import sqlite3
 from threading import Lock
+from time import monotonic
 
 LOG = logging.getLogger(__name__)
 
@@ -181,6 +182,7 @@ class ResidentIndex:
         self.page_text = LookupCache(48)
         self.snapshot = None
         self._attempted = None
+        self._retry_after = 0.0
         self._observer = None
         self._identity = None
         self._serial = 0
@@ -221,8 +223,13 @@ class ResidentIndex:
         key = generation, scope
         with self._build_lock:
             if self._attempted == key:
-                return bool(self.snapshot and (self.snapshot.generation, self.snapshot.sources) == key)
+                if self.snapshot and (self.snapshot.generation, self.snapshot.sources) == key:
+                    return True
+                if monotonic() < self._retry_after:
+                    return False
+            # A long-lived host can recover from temporary memory pressure.
             self._attempted = key
+            self._retry_after = monotonic() + 60
             self.snapshot = None
             try:
                 with index.connect() as db:

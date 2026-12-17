@@ -34,6 +34,20 @@ class LibraryTests(unittest.IsolatedAsyncioTestCase):
                 return r
         self.fail("timeout")
 
+    async def test_preview_on_coarse_volume_detects_same_stamp_without_indexing(self):
+        folder = self.root / "selected"
+        folder.mkdir()
+        pdf = folder / "notes.pdf"
+        pdf.write_bytes(example_pdf(1))
+        with patch("easyrag.onboarding.needs_content_check", return_value=True):
+            preview = await self.call("preview_source", kind="folder", path=str(folder))
+            stamp = pdf.stat()
+            pdf.write_bytes(pdf.read_bytes().replace(b"37%", b"38%"))
+            os.utime(pdf, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            self.assertEqual((pdf.stat().st_size, pdf.stat().st_mtime_ns), (stamp.st_size, stamp.st_mtime_ns))
+            self.assertEqual((await self.connect(preview))["status"], "preview_changed")
+        self.assertFalse(self.index.db_path.exists())
+
     async def test_endnote_companion_and_replay(self):
         p = self.root / "试验.enl"
         p.touch()

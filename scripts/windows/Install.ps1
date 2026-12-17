@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-param([switch]$Diagnostics, [switch]$Offline, [switch]$AcceptInstall)
+param([switch]$Diagnostics, [switch]$Offline, [switch]$AcceptInstall, [switch]$AutoUpgrade)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $utf8 = [Text.UTF8Encoding]::new($false)
@@ -122,6 +122,7 @@ try {
         throw '发现其他来源的 EasyRAG 市场，已保留原配置并停止。'
     }
     $prior = Test-Path -LiteralPath $market
+    if ($AutoUpgrade -and (!$prior -or !$old.Count)) { throw '自动升级仅适用于现有受管理安装。' }
     if ($prior) {
         Assert-RegularPath $market
         if (!(Test-Path -LiteralPath (Join-Path $market '.easyrag-managed') -PathType Leaf)) { throw '已有非本安装器创建的市场。' }
@@ -155,18 +156,29 @@ try {
     & $uv sync --project $package --no-config --locked --no-editable --no-dev --link-mode copy --python 3.11
     if ($LASTEXITCODE) { throw '环境准备失败。检查网络、代理或离线缓存后重试。' }
     $python = Join-Path $runtime 'Scripts\python.exe'
-    $reported = & $python -I -c 'from easyrag.server import create_server; from easyrag import __version__;print(__version__)'
+    $health = Join-Path $job 'health-check'
+    [IO.Directory]::CreateDirectory($health) | Out-Null
+    $reported = & $python -I -m easyrag.updater --smoke $health
     if ($LASTEXITCODE -or $reported -ne $version) { throw '运行组件自检失败。' }
     $code = 'ER07'
-    Write-Host '[4/5] 检测独显，准备并验证标准组件'
-    $components = Join-Path $job 'components.json'
-    $options = @('-I','-B','-X','utf8','-m','easyrag.components','--uv',$uv,'--output',$components)
-    if ($Offline) { $options += '--offline' }
-    & $python @options
-    if ($LASTEXITCODE) { throw '组件检查失败。已保留已有插件和模型，可根据上方提示修复后重试。' }
     $settings = @{PYTHONUTF8='1';UV_PROJECT_ENVIRONMENT=$runtime}
-    $models = Get-Content -LiteralPath $components -Encoding UTF8 -Raw | ConvertFrom-Json
+    if ($AutoUpgrade) {
+        Write-Host '[4/5] 复用现有组件配置'
+        $oldMcp = Join-Path $market 'plugins\easyrag\.mcp.json'
+        Assert-RegularPath $oldMcp
+        $models = (Get-Content -LiteralPath $oldMcp -Encoding UTF8 -Raw | ConvertFrom-Json).mcpServers.easyrag.env
+        if (!$models) { throw '无法读取原组件配置，已停止自动升级。' }
+    } else {
+        Write-Host '[4/5] 检测独显，准备并验证标准组件'
+        $components = Join-Path $job 'components.json'
+        $options = @('-I','-B','-X','utf8','-m','easyrag.components','--uv',$uv,'--output',$components)
+        if ($Offline) { $options += '--offline' }
+        & $python @options
+        if ($LASTEXITCODE) { throw '组件检查失败。已保留已有插件和模型，可根据上方提示修复后重试。' }
+        $models = Get-Content -LiteralPath $components -Encoding UTF8 -Raw | ConvertFrom-Json
+    }
     foreach ($item in $models.PSObject.Properties) {
+        if ($AutoUpgrade -and $item.Name -in @('PYTHONUTF8','UV_PROJECT_ENVIRONMENT')) { continue }
         if ($item.Name -notmatch '^EASYRAG_[A-Z_]+$' -or $item.Value -isnot [string]) { throw '组件配置无效。' }
         $settings[$item.Name] = $item.Value
     }
@@ -186,6 +198,8 @@ try {
         if (!($entries | Where-Object { $_.pluginId -eq $plugin -and $_.enabled -and $_.version -eq $version })) {
             throw '未确认插件已启用。'
         }
+        $reported = & $python -I -m easyrag.updater --smoke $health
+        if ($LASTEXITCODE -or $reported -ne $version) { throw '注册后的运行组件自检失败。' }
     } catch {
         if (Test-Path -LiteralPath $market) { Move-ManagedMarket $market $stage }
         if ($prior) { Move-ManagedMarket $previous $market }

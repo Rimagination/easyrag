@@ -148,12 +148,15 @@ def compact_result(result, query, variants, *, index=None):
             fields.update(match_kind="metadata", has_local_file=False)
         fields.update(source=first["source"], evidence_id=first["evidence_id"],
                       physical_page=first["locator"].get("physical_page"))
+        fields["evidence_state"] = first.get("evidence_state", "candidate")
+        if first.get("work_id"):
+            fields["work_id"] = first["work_id"]
         if first.get("metadata", {}).get("synthetic"):
             fields["synthetic"] = True
         if not docs and result.get("original_page", {}).get("status") != "opened":
             fields["preview"] = first["quote"][:350]
         docs.append(fields)
-    out = {k: result[k] for k in ("profile", "warning", "cached_ranking", "requested_evidence_role",
+    out = {k: result[k] for k in ("profile", "searched_sources", "warning", "cached_ranking", "requested_evidence_role",
                                    "requested_dois", "lookup_message", "rerank", "keyword_retry", "semantic_retry") if k in result}
     out["documents"] = docs
     if "original_page" in result:

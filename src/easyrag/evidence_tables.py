@@ -8,6 +8,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field, HttpUrl
 
+from .evidence_state import refresh_saved
+from .index import Index
 from .measurements import MeasurementWitness, measurement_issue, quote_contains
 from .source_links import SourceLinks
 from .spreadsheet import evidence_workbook
@@ -92,7 +94,13 @@ def save_table(index, question, findings, sources, *, allow_public=True, coverag
     return table
 
 
-def read_table(home, table_id, allowed_sources=()):
+def saved_table_ids(home):
+    for path in sorted(_directory(home).glob("*.json")):
+        if re.fullmatch(r"[0-9a-f]{32}", path.stem):
+            yield path.stem
+
+
+def read_table(home, table_id, allowed_sources=(), *, historical=False):
     if not re.fullmatch(r"[0-9a-f]{32}", table_id):
         raise ValueError("证据表编号无效。")
     try:
@@ -102,12 +110,20 @@ def read_table(home, table_id, allowed_sources=()):
     if allowed_sources and (not table["sources"] or not set(table["sources"]) <= set(allowed_sources)
                             or any((row["proof"] or {}).get("source") == "库外" for row in table["findings"])):
         raise ValueError("证据表超出当前课题范围。")
+    index = Index(home)
+    if not historical and index.db_path.exists():
+        refresh_saved(index, table)
     return table
 
 
 def export_table(home, table, *, index=None, sources=()):
+    checker = index or Index(home)
+    if checker.db_path.exists():
+        refresh_saved(checker, table)
+    if table.get("evidence_state") == "stale":
+        raise ValueError("证据表包含失效原件。请重新核查后导出。")
     headers = ["问题", "文档", "比较与条件", "指标", "原文值", "单位", "状态", "备注", "资料来源", "DOI",
-               "PDF 物理页", "原文位置", "表", "行", "列", "原文摘录", "原文链接", "证据 ID", "文件 SHA-256"]
+               "PDF 物理页", "原文位置", "表", "行", "列", "原文摘录", "原文链接", "证据 ID", "文件 SHA-256", "文献 ID", "证据状态"]
     rows = [headers]
     links = SourceLinks(index, sources)
     for row in table["findings"]:
@@ -118,7 +134,8 @@ def export_table(home, table, *, index=None, sources=()):
             proof["physical_page"] = target["physical_page"]
         rows.append([table["question"], *[row[key] for key in ("study", "group", "field", "value", "unit", "status", "note")],
                      *[proof.get(key) for key in ("source", "doi", "physical_page", "location", "table", "row", "column",
-                                                 "quote", "uri", "evidence_id", "file_sha256")]])
+                                                 "quote", "uri", "evidence_id", "file_sha256", "work_id")],
+                     row.get("evidence_state", "candidate")])
     workbook = evidence_workbook(rows, source_column=headers.index("原文链接"))
     directory = _directory(home)
     path = directory / f"evidence-{table['table_id'][:8]}-{uuid4().hex[:8]}.xlsx"

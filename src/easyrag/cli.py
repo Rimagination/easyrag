@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import json
+import os
 from pathlib import Path
 import sqlite3
+import sys
 
 from . import __version__
 from .index import Index
@@ -18,6 +21,8 @@ def make_parser():
     parser.add_argument("--home", type=Path, help="Path for EasyRAG data (also EASYRAG_HOME)")
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
+    updates = sub.add_parser("updates", help="Control managed Windows software updates")
+    updates.add_argument("action", choices=("status", "auto", "off", "check"))
     source = sub.add_parser("add-source", help="Register a read-only data source")
     source.add_argument("name")
     source.add_argument("kind", choices=sorted(SOURCE_KINDS))
@@ -33,15 +38,16 @@ def make_parser():
     refresh.add_argument("name")
     refresh.add_argument("--force", action="store_true")
     refresh.add_argument("--limit", type=int, help="Bound the scan for a smoke test; it never removes missing entries")
-    refresh.add_argument("--pdf-parser", choices=("layout", "pdfium"), default="layout",
-                         help="Use layout parsing or fast PDFium page text")
+    refresh.add_argument("--pdf-parser", choices=("layout", "pdfium"),
+                         help="Override the source parser (default: reuse existing policy)")
     tables = sub.add_parser("index-tables", help="Build the original PDF table index for existing sources")
     tables.add_argument("--source", action="append", default=[])
     tables.add_argument("--workers", type=int, default=4)
     tables.add_argument("--layouts-only", action="store_true", help="Reuse the original tables and prepare cross-page and grouped layouts")
     remove = sub.add_parser("remove-source", help="Remove one source and its derived index")
     remove.add_argument("name")
-    sub.add_parser("status")
+    status = sub.add_parser("status")
+    status.add_argument("--check-files", action="store_true", help="Check sizes and timestamps within the source scope")
     review = sub.add_parser("check-review", help="Check a final numeric-citation MD, HTML or DOCX after layout")
     review.add_argument("path", type=Path, nargs="+")
     review.add_argument("--citations", type=Path, help="Check citation groups, page links and bibliography against citations.json")
@@ -96,12 +102,30 @@ def make_parser():
     workspace.add_argument("--no-open", action="store_true", help="Print the URL without opening a browser")
     workspace.add_argument("--reader", action="store_true", help="Run the sign-in evidence reader")
     sub.add_parser("mcp", help="Run the local stdio MCP server")
+    resident = sub.add_parser("resident", help="Run a shared read-only MCP service on loopback")
+    resident.add_argument("--port", type=int, default=8744)
+    knowledge = sub.add_parser("knowledge-sync", help="Extract and merge claims with a local Ollama model")
+    knowledge.add_argument("--source", action="append", default=[], help="Repeat to restrict sources")
+    knowledge.add_argument("--model", default="qwen3.5:4b")
+    knowledge.add_argument("--force", action="store_true", help="Reprocess unchanged passages too")
+    mode = knowledge.add_mutually_exclusive_group()
+    mode.add_argument("--once", action="store_true", help="Leave automatic update settings unchanged")
+    mode.add_argument("--disable", action="store_true", help="Disable refresh updates without deleting claims")
     return parser
 
 
 def main(argv=None):
     parser = make_parser()
     a = parser.parse_args(argv)
+    if a.command == "updates":
+        from . import updater
+
+        try:
+            data = updater.check() if a.action == "check" else updater.configure(a.action)
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+            return 0
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.exit(2, f"EasyRAG: {error}\n")
     index = Index(a.home)
     try:
         if a.command == "check-review":
@@ -127,6 +151,11 @@ def main(argv=None):
             data = connect_sources(index, a.paths, discover=a.discover or not a.paths, linked_base=a.linked_base)
         elif a.command == "refresh":
             data = index.refresh(a.name, a.force, a.limit, pdf_parser=a.pdf_parser)
+        elif a.command == "knowledge-sync":
+            from .knowledge_sync import disable, sync
+
+            data = (disable(index, a.source) if a.disable else
+                    sync(index, a.source, a.model, auto=not a.once, force=a.force))
         elif a.command == "index-tables":
             from .table_index import build_table_index, build_table_layouts
 
@@ -143,7 +172,7 @@ def main(argv=None):
 
             data = embed_ollama(index, a.model, a.endpoint, a.prompt, a.batch)
         elif a.command == "status":
-            data = index.status()
+            data = index.status(check_files=a.check_files)
         elif a.command == "import-pages":
             from .page_evidence import import_page_layers
 
@@ -172,6 +201,11 @@ def main(argv=None):
 
             serve(index, a.port, open_browser=not a.no_open, reader=a.reader)
             return 0
+        elif a.command == "resident":
+            from .agent_tools import serve_resident
+
+            serve_resident(index, a.port)
+            return 0
         else:
             from .fast_index import load_numpy
 
@@ -180,10 +214,20 @@ def main(argv=None):
             load_numpy()
             from .server import create_server
 
-            create_server(index).run(transport="stdio")
+            from . import updater
+
+            managed = (sys.platform == "win32" and updater.TRUSTED_KEY_B64 and
+                       os.environ.get("EASYRAG_UPDATE_HEALTH") != "1" and os.environ.get("LOCALAPPDATA") and
+                       (Path(os.environ["LOCALAPPDATA"]) / "EasyRAG-Plugin" / "marketplace" /
+                        ".easyrag-managed").is_file())
+            with updater.session_lease() if managed else nullcontext():
+                if managed:
+                    updater.start_background()
+                create_server(index).run(transport="stdio")
             return 0
         print(json.dumps(data, ensure_ascii=False, indent=2))
-        return 1 if a.command in {"refresh", "connect"} and data["error_count"] else 0
+        failed = a.command in {"refresh", "connect"} and data["error_count"]
+        return 1 if failed or (a.command == "knowledge-sync" and data.get("failures")) else 0
     except (ValueError, OSError, RuntimeError, sqlite3.Error) as error:
         parser.exit(2, f"EasyRAG: {error}\n")
 

@@ -16,6 +16,66 @@ from easyrag.semantic import BackendUnavailable, _blob, _embed, query_embeddings
 
 
 class IndexTest(unittest.TestCase):
+    def test_coarse_clock_equal_stamp_invalidates_only_changed_evidence(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        folder = root / "papers"
+        folder.mkdir()
+        first, second = folder / "a.md", folder / "b.md"
+        first.write_bytes(b"Original finding A.")
+        second.write_bytes(b"Unchanged finding.")
+        index = Index(root / "index")
+        index.add_source("papers", "folder", str(folder))
+        index.refresh("papers")
+        with index.connect() as db:
+            old = dict(db.execute("SELECT quote,id FROM evidence"))
+        stamp = first.stat()
+        first.write_bytes(b"Original finding B.")
+        os.utime(first, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        self.assertEqual(first.stat().st_mtime_ns, stamp.st_mtime_ns)
+        self.assertEqual(first.stat().st_size, stamp.st_size)
+        with patch("easyrag.index.needs_content_check", return_value=True):
+            check = index.status(check_files=True)["sources"][0]["file_check"]
+            self.assertEqual(check, {"changed_or_touched": 1, "unavailable": 0})
+            with patch("easyrag.index.parse_file", wraps=parse_file) as parse:
+                report = index.refresh("papers")
+                self.assertEqual((report["indexed"], report["unchanged"]), (1, 1))
+                self.assertEqual(index.refresh("papers")["unchanged"], 2)
+                parse.assert_called_once_with(first)
+            with index.connect() as db:
+                now = dict(db.execute("SELECT quote,id FROM evidence"))
+            self.assertEqual(now["Unchanged finding."], old["Unchanged finding."])
+            self.assertIn("Original finding B.", now)
+            self.assertNotIn(old["Original finding A."], now.values())
+        with patch("easyrag.index.needs_content_check", return_value=False), \
+                patch("easyrag.index.digest_file") as digest:
+            self.assertEqual(index.refresh("papers")["unchanged"], 2)
+            index.status(check_files=True)
+            digest.assert_not_called()
+
+    def test_coarse_clock_rewrite_during_parse_rolls_back(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        path = root / "a.md"
+        path.write_bytes(b"Version A.")
+        index = Index(root / "index")
+        index.add_source("paper", "file", str(path))
+        index.refresh("paper")
+        path.write_bytes(b"Version B.")
+
+        def change_during_parse(p):
+            stamp = p.stat()
+            parsed = parse_file(p)
+            p.write_bytes(b"Version C.")
+            os.utime(p, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            return parsed
+
+        with patch("easyrag.index.needs_content_check", return_value=True), \
+                patch("easyrag.index.parse_file", side_effect=change_during_parse):
+            result = index.refresh("paper")
+        self.assertEqual(result["error_count"], 1)
+        self.assertIn("modified during indexing", result["errors"][0]["error"])
+        with index.connect() as db:
+            self.assertEqual(db.execute("SELECT quote FROM evidence").fetchone()[0], "Version A.")
+
     def test_mixed_font_table_keeps_treatment_and_dimension_on_same_row(self):
         from types import SimpleNamespace
         from easyrag.pdf_tables import _align_baselines, table_stub_columns
@@ -453,6 +513,8 @@ class IndexTest(unittest.TestCase):
             self.assertEqual(found["cell"]["row_label"], "10")
             self.assertEqual(found["cell"]["text"], "10.7")
             self.assertEqual(found["verification"]["status"], "located")
+            self.assertEqual(index.read(found["evidence_id"])["quote"], "10.7")
+            self.assertEqual(index.cite([found["evidence_id"]])["citations"][0]["evidence_state"], "verified")
             self.assertEqual(found["table_continuation_basis"], "continuous_ordered_row_key")
             self.assertEqual([(entry["text"], entry["physical_page"]) for entry in found["cell"]["column_label_path"]],
                              [("Recall scores", 1), ("Post", 1)])

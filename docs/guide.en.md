@@ -68,7 +68,33 @@ Confirm the sources you want to search. Standard installations create vectors fo
 
 > Connect the folder I selected to EasyRAG. Include PDFs only. Show the scope and file count before I confirm.
 
+## Checking several measurements
+
+Try “Use EasyRAG to compare changes in species richness and cover across these studies. Separate treatment and control groups.” Evidence can arrive in batches. Related sentences from the same verified page are shown separately. Check missing values, tables and conflicting results against the originals. To share read-only retrieval across agent sessions, see the [local service setup](development.md#在多个会话之间复用只读检索服务) in Chinese.
+
 ## Ask and verify
+
+### Let the agent select sections
+
+> Check the outline first. Read the study area and sampling design, then verify the appendix table cited there. How were the plots selected? Cite the original pages.
+
+Use `easyrag_outline` to browse the full hierarchy, then `easyrag_read_section` for the selected nodes. Subsections are included by default. Set `include_children=false` to read the parent alone. Follow `next_offset` to continue. Refresh the outline if the document or indexed structure changes. Existing indexes work without re-embedding.
+
+For numbered body sections read with children, `section_check.status` reports numbering consistency. A `recovered` range already includes the text across a mistaken split. Follow `next_offset` on that section. For `review`, inspect the flagged pages and nearby headings. A `matched` result only covers identified numbers. Check page coverage for missing text.
+
+The outline preserves PDF bookmark relationships first. Indexed headings and consistent section numbering can fill gaps. For PDFs without bookmarks, EasyRAG aligns printed contents with body pages, adds numbered subsections, and screens running text, measurements and table rows. When alignment fails it falls back to body headings. Suspected sentence breaks trigger a bounded original-page check. Verify any supplemental text in `end_check` separately. Page-only bookmarks (`bookmark_page`) may overlap adjacent sections. Check the original when boundaries are uncertain or headings are missing. The outline summarizes indexed coverage. Use `easyrag_page_coverage` to compare physical pages against the PDF text layer and flag gaps, encoding issues and image pages. It never runs OCR.
+
+Passages retain evidence IDs, character ranges and physical pages. A `unique_page_text` match locates the quote on the page. Check context, groups and units before citing it.
+
+### Compare a measure across papers
+
+For quantitative questions, EasyRAG picks numerical sentences from existing keyword and vector results, then reopens the matching PDF version. Multiple values, dependent wording or missing group labels can trigger a wider reading on the same page. This runs locally without rebuilding the library.
+
+Agents should map values, parentheses, units and time points in source order before answering in the requested order. If two models fit, present both with their citations. A single follow-up can focus on missing labels within a confirmed document. Label matches are reading hints. A missing label does not establish absence.
+
+> Use EasyRAG to find the sample size and follow-up period for each study. ① Wetland restoration and birds ② Pollinators at field margins ③ Plant diversity in urban parks. Give the paper, original value, unit and page for each result. Flag differences between the abstract and the main text.
+
+Replace the examples with distinctive title fragments or identifiers. The study numbers follow your question. Check the paper, group and time period before citing a value. Keep a separate source for each paper even if two studies report the same number. The workspace shows follow-up attempts separately and rechecks the source before retaining earlier findings. Other agents control their own tool use. See the [evaluation](comparison-benchmark.md).
 
 ### Ask about a claim
 
@@ -89,6 +115,16 @@ Click a citation to check group labels, units and dates. For complex tables, ope
 > Use EasyRAG to repeat the same search with semantic search and the same filters. Reuse local models and ask before downloading anything.
 
 > Use EasyRAG to compare the time periods and sample sizes in these biodiversity reports.
+
+### Find a figure in a paper
+
+> Use EasyRAG to find box plots comparing species richness across habitats.
+
+> Use EasyRAG to check what panels B and D compare in this figure.
+
+EasyRAG looks for caption text in the existing index and returns papers and page numbers. It checks the PDF version before showing a whole page or a sheet of up to three candidate pages. The agent can open a larger original to verify panels, units and legends. For batch requests, it can shortlist pages from text before requesting images.
+
+Scans without indexed captions and queries based only on appearance can be missed. If you use a cloud agent, returned text and previews enter its context.
 
 ### Prompts by tool
 
@@ -135,6 +171,16 @@ Click a citation to check group labels, units and dates. For complex tables, ope
 > Use EasyRAG to revise only the discussion. Check the citations, restore missing conditions and narrow unsupported claims.
 
 > Use EasyRAG to export a Word copy for sharing. Check it for local paths and private information first.
+
+## Recheck saved research
+
+On exFAT, a quick edit can leave both the file size and timestamp unchanged. EasyRAG hashes the selected files locally during preview, confirmation, file checks and refresh. Large libraries can take longer to check. Preview does not parse attachments or build an index. Changes after preview require fresh confirmation. A normal refresh checks existing records and reuses unchanged evidence and vectors.
+
+> Use EasyRAG to revisit our conclusion on species richness. Do new papers disagree?
+
+Refresh keeps each source’s PDF parsing policy. A unique match after a move within a folder source keeps its original title, citations and vectors. Cross-source moves and ambiguous matches need review. The status tool reports metadata-only records, OCR gaps and pending embeddings. An optional file check compares file size and modification time. Citations verify the content hash.
+
+Search results and locally extracted claims start as candidates. Verification confirms the cited excerpt or cell. Review the scientific interpretation separately. Keep opposing results visible and recheck stale items before exporting. Use the same study key for papers reporting a shared dataset. Bulk knowledge extraction and ongoing local updates are opt-in. Automatic updates keep previously processed evidence after rule changes. Explicit sync re-evaluates older candidates in the selected sources without rebuilding document embeddings. Check comparators, units and the direction of each outcome against the original sentence.
 
 ## Maintenance
 

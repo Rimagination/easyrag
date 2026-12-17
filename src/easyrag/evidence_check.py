@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from .evidence_state import coverage_state, current_proof
 from .evidence_tables import Finding, verify_findings
 from .evidence_roles import EvidenceRole, evidence_role, query_role
 from .field_search import find_field
@@ -152,12 +153,16 @@ class EvidenceCheck:
                 proof["evidence_role"] = actual
             observation = {"requirement": entry.requirement, "relationship": entry.relationship,
                            "study_key": entry.study_key.strip(), "row": row}
-            if observation not in state["observations"]:
+            try:
+                position = state["observations"].index(observation) + 1
+            except ValueError:
                 state["observations"].append(observation)
+                position = len(state["observations"])
             if proof.get("document_id") and (proof.get("physical_page") or proof.get("evidence_id")):
                 matched = _page_key(proof)
                 state["pending"] = [page for page in state["pending"] if _page_key(page) != matched]
             additions.append({"requirement": entry.requirement, "accepted": True, "value": row["value"],
+                              "row_number": position,
                               "physical_page": proof.get("physical_page"), "location": proof.get("location")})
         self._save(check_id, revision, state)
         return {**_report(check_id, state), "submitted": additions}
@@ -196,36 +201,43 @@ class EvidenceCheck:
         return _report(check_id, state)
 
     def _load(self, check_id):
+        revision, state = self.read_record(check_id)
+        versions = {}
+        for item in state["observations"]:
+            proof = item["row"]["proof"]
+            if not proof.get("document_id"):  # Public excerpts have no local file.
+                continue
+            if current_proof(self.index, proof, versions):
+                item.pop("stale", None)
+            else:
+                item["stale"] = True
+        return revision, state
+
+    def read_record(self, check_id):
+        """Read stored observations within scope. Callers must check versions before use."""
         with self.store.connect() as db:
             row = db.execute("SELECT revision, payload FROM evidence_checks WHERE id=?", (check_id,)).fetchone()
         if row is None:
             raise ValueError("当前资料库找不到这次证据判断。")
-        state = json.loads(row["payload"])
+        return row["revision"], self._scoped_state(row["payload"])
+
+    def records(self):
+        """Stream historical checks without opening files for unrelated questions."""
+        with self.store.connect() as db:
+            for row in db.execute("SELECT id, payload FROM evidence_checks ORDER BY rowid DESC"):
+                try:
+                    state = self._scoped_state(row["payload"])
+                except ValueError:
+                    continue
+                yield row["id"], state
+
+    def _scoped_state(self, payload):
+        state = json.loads(payload)
         sources = state["request"]["sources"]
         if self.allowed_sources and (not sources or not set(sources) <= self.allowed_sources
                                      or state["external"] == "approved"):
             raise ValueError("这次证据判断超出当前课题范围。")
-        # Recheck live bytes and the recorded version. After a refresh, the
-        # document ID can stay the same even though its contents have changed.
-        versions = {}
-        for item in state["observations"]:
-            proof = item["row"]["proof"]
-            doc_id = proof.get("document_id")
-            if not doc_id:  # Public excerpts have no local file.
-                continue
-            if doc_id not in versions:
-                try:
-                    paper = self.index.document(doc_id)
-                except (OSError, ValueError):
-                    versions[doc_id] = None
-                else:
-                    versions[doc_id] = ((paper["source"], paper["locator"]["file_sha256"])
-                                        if paper["source_state"] == "same_version" else None)
-            if versions[doc_id] != (proof["source"], proof["file_sha256"]):
-                item["stale"] = True
-            else:
-                item.pop("stale", None)
-        return row["revision"], state
+        return state
 
     def _save(self, check_id, revision, state):
         with self.store.connect() as db:
@@ -259,10 +271,10 @@ def _finding_role(row, proof, witness):
 def _candidate(entry):
     page = entry["page"]
     return {"document_id": page["document_id"], "physical_page": page["physical_page"],
-            "title": page["title"], "evidence_id": entry["matched_evidence_id"]}
+            "title": page["title"], "evidence_state": "candidate", "evidence_id": entry["matched_evidence_id"]}
 
 
-def _studies(records):
+def study_count(records):
     clusters = []
     for item in records:
         proof = item["row"]["proof"]
@@ -280,23 +292,26 @@ def _studies(records):
 def _report(check_id, state):
     records = {}
     stale = 0
+    stale_keys = set()
     for item in state["observations"]:
         if item.get("stale"):
+            stale_keys.add(item["requirement"])
             stale += 1
             continue
         records.setdefault(item["requirement"], []).append(item)
     coverage, gaps, targets, alternatives = [], [], [], []
     for key, need in state["requirements"].items():
         found = records.get(key, [])
-        studies = _studies(found)
+        studies = study_count(found)
         relationships = {item["relationship"] for item in found}
-        decisive = _studies(item for item in found if item["relationship"] != "inconclusive")
+        decisive = study_count(item for item in found if item["relationship"] != "inconclusive")
         covered = decisive >= need["minimum_studies"]
         mixed = "supports" in relationships and "contradicts" in relationships
         coverage.append({"key": key, "description": need["description"], "studies": studies,
                          "minimum_studies": need["minimum_studies"], "observations": len(found),
                          "status": "mixed" if covered and mixed else "covered" if covered else "inconclusive" if studies else "missing",
                          "relationships": sorted(relationships)})
+        coverage[-1]["evidence_state"] = coverage_state(decisive, mixed, key in stale_keys)
         if role := need.get("evidence_role"):
             coverage[-1]["required_evidence_role"] = role
         if not covered:

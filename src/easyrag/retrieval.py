@@ -360,7 +360,7 @@ def search(index: Index, query: str, profile="auto", limit=10, sources=(),
            balance_sources: bool = False, table_query: str | None = None,
            required_role: EvidenceRole | None = None, *, fields=(), _use_translation: bool = True,
            _collect_within_paper: bool = True, _keep_language_candidates: bool = False,
-           _batch_embedding=None, _page_ranks=False) -> dict:
+           _batch_embedding=None, _page_ranks=False, _passage_seeds=None, _numeric_hits=None) -> dict:
     automatic = profile == "auto"
     if automatic:
         profile = "balanced"
@@ -478,6 +478,9 @@ def search(index: Index, query: str, profile="auto", limit=10, sources=(),
                 merged_limit = len(primary["documents"]) + len(secondary["documents"]) if _keep_language_candidates else limit
                 return _merge_language_results(primary, secondary, translation, merged_limit, per_doc)
         seeds = _evidence_hits(db, tokens, budget, sources, document_ids)
+        if _passage_seeds is not None:
+            # Batch extraction may need the best original pages before document aggregation.
+            _passage_seeds.extend(seeds[:48])
         seen = {}
         passage_scores = defaultdict(float)
         paper_scores = defaultdict(float)
@@ -538,6 +541,10 @@ def search(index: Index, query: str, profile="auto", limit=10, sources=(),
         exact_doi = doi[0] if doi else None
         direct = (profile in {"balanced", "hybrid"} and not exact_doi and not role and
                   not table_tokens and not REFERENCE_QUERY.search(query))
+        if _numeric_hits is not None and not exact_doi and not table_tokens and not REFERENCE_QUERY.search(query):
+            # Request-local only. Keep the two scoped rankings before paper-level
+            # fusion can discard a numerical sentence in a less prominent PDF.
+            _numeric_hits.extend((dense_hits[:64], seeds[:48]))
         labels = identifiers(query) if direct else ()
         aliases = expansion(query) if direct and not variants and _use_translation else ""
         strong_literal = False
@@ -793,6 +800,7 @@ def search_interactive(index, query, profile="auto", limit=10, sources=(), varia
     result = _initial_search(index, query, profile, cap, sources, variants,
                              evidence_per_document, document_ids, balance_sources, table_query, fields=fields,
                              _page_ranks=_page_ranks)
+    result["searched_sources"] = index.searched_sources(sources, document_ids)
     if simple and (_lookup or not document_ids) and result["documents"]:
         from .research import _doi_matches, prefer_publications, prefer_translation
 

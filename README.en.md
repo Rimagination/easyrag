@@ -13,7 +13,7 @@
 </p>
 
 [Overview](#plugin-overview) · [Features](#key-features) · [Quick start](#quick-start) · [Advanced use](#advanced-use)<br>
-[User guide](docs/guide.en.md) · [简体中文](README.md)
+[User guide](docs/guide.en.md) · [How it works](#approach) · [简体中文](README.md)
 
 </div>
 
@@ -21,26 +21,40 @@
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-01-overview-en-dark.webp"><img src="assets/readme/section-01-overview-en.webp" width="100%" alt="01 Overview"></picture>
 
-EasyRAG is an open-source plugin that lets AI agents search your local research library. When you’re writing a paper, review or report, ask a question in your own words. Your agent looks for evidence in the sources you select and links its answer to the original pages.
+EasyRAG is an open-source **Agentic RAG** plugin for your local research library. Connect your papers, reports and notes once and use them across chats.
 
-**Use a cloud agent or run the entire question and answer workflow locally.** Before working with sensitive material, [see how each option handles your data](#local-qa).
+Your AI assistant (the agent) decides how to search, which sections to read and what to look up if evidence is missing. EasyRAG searches your library locally, checks the original text and returns citations that link directly to the source pages.
 
 ### 1. Libraries and clients
 
-- **What can I search?** Local folders, Zotero, EndNote, Mendeley, Citavi, Obsidian and Logseq, including PDF, DOCX, XLSX, PPTX and Markdown files.
-- **Which agents can I use?** We tested installation with Codex on Windows x64. Other agents that can launch a local MCP server can connect through their own settings. Tool access and citation display vary by client.
+Connect folders, Zotero, EndNote, Obsidian and more. We tested installation with **Codex on Windows x64**. [Connect other clients via MCP](docs/guide.en.md#connect-through-local-mcp)
 
-### 2. Questions to ask your AI agent
+### 2. Ask your AI assistant
 
-- **Reading papers.** Use EasyRAG to check my papers. Does spaced practice work equally well for learning vocabulary and solving math problems?
-- **Preparing a report.** Use EasyRAG to check whether the two annual surveys are directly comparable.
-- **Writing a review.** Use EasyRAG to find studies in my library that contradict this paragraph.
+> Use EasyRAG to check my library. Does spaced practice work equally well for learning vocabulary and solving math problems?
 
-Send any of these prompts to your agent. Verified findings and figures get citations by default. In the example below, citation 4 opens the highlighted row in Table 2 of the original paper.
+Open citation 4 to see the relevant row highlighted in Table 2 of the original paper.
 
 [![Five papers on spaced practice, with the original row in Table 2 highlighted on the right. Click to enlarge.](assets/readme/citation.png)](assets/readme/citation.png)
 
 <p align="center"><sub><a href="docs/benchmarks.md#五篇论文的证据对照">5 papers · 10 passages · Check the sources</a>　Table 2 excerpt from <a href="https://doi.org/10.3389/fpsyg.2020.00811">Ebersbach &amp; Barzagar Nazari (2020)</a>, CC BY. Highlight added by EasyRAG.</sub></p>
+
+<a id="section-reading"></a>
+
+### 3. Let the agent choose what to read
+
+> Use EasyRAG to check paper 4. Browse the outline and choose what to read. How far apart were the two practice sessions? How long after the last session did students take the test? Quote the passage and give the page number.
+
+All four subsections of **Materials and Methods** start on page 3. To check the schedule, the agent chose **Design** from the outline. The first sentence gives both intervals.
+
+<a href="assets/readme/section-read-en.png">
+  <picture>
+    <source media="(max-width: 640px)" srcset="assets/readme/section-read-en-mobile.png">
+    <img src="assets/readme/section-read-en.png" width="100%" alt="The agent selects Design from the outline. Page 3 shows practice sessions with no gap, a one-day gap or an 11-day gap. The test followed one or five weeks later. Click to enlarge.">
+  </picture>
+</a>
+
+<p align="center"><sub>Screenshot of selected results from a local EasyRAG 0.2.0 MCP session, formatted for display · <a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2020.00811/pdf#page=3">Ebersbach &amp; Barzagar Nazari (2020), p. 3</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Page cropped and highlighted.</sub></p>
 
 <a id="key-features"></a>
 
@@ -48,78 +62,54 @@ Send any of these prompts to your agent. Verified findings and figures get citat
 
 ### 1. From finding sources to writing a review
 
-| Task | How EasyRAG helps |
-| --- | --- |
-| Find a source you remember | Search papers, reports and notes by keyword and meaning, even if all you remember is a concept, an experimental condition or a finding. |
-| Check a number | Follow a citation to the PDF page to check groups, units and footnotes. Compare headings across page breaks and [process complex tables in the background](docs/benchmarks.md#table-timing). |
-| Explain different findings | Compare study populations, methods, control groups and follow-up times to see which results are comparable. |
-| Review interviews and notes | Group observations by theme and keep quotes linked to their context so you can check for exceptions. |
-| Draft and revise a review | Build evidence tables, flag claims that go beyond the sources and export to Word, Markdown or HTML. |
+- **Find a paper.** Search by keyword or meaning, even if you remember only a method or finding.
+- **Read by section.** EasyRAG preserves the PDF bookmark hierarchy. When bookmarks are missing, it uses the printed contents, headings and section numbers to reconstruct the outline. The agent can [read a section with or without its subsections](docs/guide.en.md#let-the-agent-select-sections) and check the original pages for gaps or cut-off sentences.
+- **Compare studies.** [Check measures across up to six PDFs](docs/guide.en.md#compare-a-measure-across-papers). Recheck missing values and keep both passages when sources disagree.
+- **Write a review.** Organize evidence in a table, export to Word, Markdown or HTML, and [revisit saved findings](docs/guide.en.md#recheck-saved-research) in later chats.
 
 <a id="local-qa"></a>
 
 ### 2. Local and cloud workflows
 
-**When material must stay on your computer**, a local agent can use EasyRAG to find evidence and a local model to answer. This can keep unpublished work, interview transcripts and internal reports on the same machine. Set up the agent and answering model separately and check cloud fallback, logging and sync settings. [Local setup and privacy checks](docs/guide.en.md#use-a-local-agent)
-
-**With a cloud agent**, EasyRAG selects relevant passages and pages locally before the model analyzes them. Indexes and highlights stay local. Questions, excerpts, file paths or page images may reach the model provider. External searches and model downloads require your approval.
+Search runs locally. A cloud assistant may send questions, excerpts, file paths or page images to its provider. For sensitive material, [set up a local agent and check privacy settings](docs/guide.en.md#use-a-local-agent).
 
 <a id="results"></a>
+<a id="approach"></a>
 
-### 3. Retrieval and model usage
+### 3. How EasyRAG works
 
-We evaluated numerical lookups in abstracts, methods, body text and tables using one library of **308 PDFs**. The historical results below span several development builds and include papers in Chinese and English.
+**EasyRAG reuses local indexes, gives the model relevant passages, and links each key finding to its source.**
 
-| Measure | Results |
-| --- | --- |
-| [Source pages and values](docs/benchmarks.md#page-coverage) | Across five batches, **58/80** questions landed on the right page first. After checking adjacent pages or searching further, **79/80** had the correct paper, page and both values. |
-| [Cloud agent response time](docs/benchmarks.md#agent-comparison) | EasyRAG was faster on **15 of 16** paired questions. Mean time fell **60.0%**, from **40.21 to 16.09 seconds**. Both runs answered all 16 correctly. |
-| [Cloud model tokens](docs/benchmarks.md#agent-comparison) | **14 of those 16** used fewer tokens. Total OpenAI tokens fell by **46.2%**. Counting only uncached input and output, usage fell by **25.5%**. |
-| [Local model context](docs/benchmarks.md#local-agent) | On 32 questions, Qwen3.5 4B used **72.4% fewer input tokens** for answering after retrieval than when reading a known paper in chunks. Both methods passed all checks on **23/32** questions. |
-
-Cloud timing includes page prefetching. Token savings do not directly measure subscription costs.
-
-<details>
-<summary>Test scope, question overlap and scoring</summary>
-
-The cloud comparison reused an existing index. The 16 paired questions and the 32 local questions are subsets of the 80 above. Local and cloud usage are counted separately. These results cover numerical lookups. Review quality requires separate evaluation.
-
-[Results by task and test conditions (Chinese)](docs/benchmarks.md) · [Compare on your own material (Chinese)](docs/benchmarks.md#如何用自己的资料做评测)
-
-</details>
+<a href="assets/readme/route-en.webp">
+  <picture>
+    <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="assets/readme/route-en-mobile-dark.webp">
+    <source media="(max-width: 640px)" srcset="assets/readme/route-en-mobile.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/route-en-dark.webp">
+    <img src="assets/readme/route-en.webp" width="100%" alt="Agentic RAG with EasyRAG. The agent chooses sections from an outline, looks up a DOI or page, runs a hybrid search or compares papers. EasyRAG searches locally and checks the original text, figures and tables. The agent follows up on missing evidence, cites source pages and can revisit saved findings when sources change. Open the full diagram.">
+  </picture>
+</a>
 
 <a id="quick-start"></a>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-03-quick-start-en-dark.webp"><img src="assets/readme/section-03-quick-start-en.webp" width="100%" alt="03 Quick start"></picture>
 
-### 1. Choose where answers are generated
+### 1. Install EasyRAG
 
-If your files must stay on your computer, [set up a local agent and model](docs/guide.en.md#use-a-local-agent) and test with the sample library first. Before using a cloud agent, check that you can share excerpts with its provider.
+Open the project in Codex or give it the [Windows installer and checksum](https://github.com/Rimagination/easyrag/releases/latest). Send this prompt.
 
-### 2. Install EasyRAG
+> Install EasyRAG. Check the source and integrity, reuse local components, ask before going online and verify the installation.
 
-Open the project in Codex or download the Windows x64 installer and its `.sha256` file from the [latest release](https://github.com/Rimagination/easyrag/releases/latest). Then send this prompt.
+[Installation guide](docs/guide.en.md#install-in-codex) · [Hardware and download sizes](docs/guide.en.md#downloads-and-hardware)
 
-> Install EasyRAG, reuse local components and ask before going online. Check that the plugin works when you finish.
+### 2. Choose sources and ask
 
-<details>
-<summary>Hardware, downloads and other agents</summary>
-
-Compatible NVIDIA GPUs support embeddings, reranking and table recognition. Other computers retain keyword search and optional CPU semantic search. Installing EasyRAG does not switch a cloud chat to local processing.
-
-[Installation and other agents](docs/guide.en.md#install-easyrag) · [Download sizes and requirements](docs/guide.en.md#downloads-and-hardware)
-
-</details>
-
-### 3. Ask a question and select sources
-
-Start a new chat and send the prompt below. Confirm the [folder or library](docs/guide.en.md#connect-a-library) to search. Your agent continues with your question and reuses the index for later searches.
+Restart Codex, start a new chat and send the question below. Choose a [library](docs/guide.en.md#connect-a-library) when prompted or [try a sample question](docs/guide.en.md#try-the-sample-library) with the built-in library.
 
 > Use EasyRAG to check my library. Do larger city parks always support more bird species?
 
-### 4. Check the answer
+### 3. Check the answer
 
-Open a citation. Which parks did the researchers compare? Did they count species or individual birds? If you don’t have papers on hand, [try the sample library](docs/guide.en.md#try-the-sample-library).
+Open a citation. Did the researchers count **species** or **individual birds**?
 
 <a id="advanced-use"></a>
 
@@ -127,36 +117,22 @@ Open a citation. Which parks did the researchers compare? Did they count species
 
 ### 1. Follow up in the same chat
 
-Continue the city park conversation to narrow the evidence and draft a review.
+- Use EasyRAG to find smaller parks that had more bird species.
+- Use EasyRAG to put park area, survey counts and bird species counts in a table.
+- Use EasyRAG to turn the findings into a discussion paragraph and export it to Word.
 
-1. **Find exceptions.** Use EasyRAG to find smaller parks that had more bird species.
-2. **Screen studies.** Use EasyRAG to keep only field surveys conducted during the breeding season.
-3. **Extract data.** Use EasyRAG to put park area, survey counts and bird species counts in a table.
-4. **Explain differences.** Use EasyRAG to check whether accounting for vegetation structure and park connectivity changed the findings.
-5. **Write up the findings.** Use EasyRAG to turn these findings into a discussion paragraph and export it to Word.
-
-### 2. Start a different task
-
-| Task | What to ask |
-| --- | --- |
-| Find a paper | Use EasyRAG to find the paper that identified city birds from audio recordings. |
-| Interpret a number | Use EasyRAG to check whether this survey’s response rate was based on forms sent or delivered. |
-| [Compare editions](docs/benchmarks.md#两版生物多样性报告的对照) | Use EasyRAG to compare the two Living Planet Reports. Why do both show a 73% decline despite different end dates? |
-| Read a table across pages | Use EasyRAG to combine the control group data from Table 5 and its continuation. |
+### 2. Try another task
 
 <details>
-<summary>More examples for study design, wording, interviews and peer review</summary>
+<summary>Compare papers, read tables across pages or check a draft</summary>
 
-| Task | What to ask |
-| --- | --- |
-| Compare experiments | Use EasyRAG to compare the delays before recall testing in these studies. |
-| Check a claim | Use EasyRAG to check whether this study supports changing “associated with” to “caused”. |
-| Review interviews | Use EasyRAG to find interviewees who thought renewal was too expensive. What did they say? |
-| Review a draft | Use EasyRAG to check my references. Which claim in this discussion has the weakest support? |
+- Use EasyRAG to compare enrollment and follow-up counts across these three papers.
+- Use EasyRAG to combine the control group data from Table 5 and its continuation.
+- Use EasyRAG to check my references. Which claim in this discussion has the weakest support?
 
 </details>
 
-[Prompts by tool](docs/guide.en.md#prompts-by-tool) · [Writing and review](docs/guide.en.md#write-and-revise)
+[More prompts](docs/guide.en.md#prompts-by-tool) · [Organize your library](docs/guide.en.md#recheck-saved-research) · [Writing and review](docs/guide.en.md#write-and-revise)
 
 ---
 

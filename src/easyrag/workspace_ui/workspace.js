@@ -293,6 +293,19 @@ function renderReading(run) {
   }
   const outcome = run.outcome;
   renderAnswer(reading, run);
+  const labels = {
+    no_lookup: "未检索", lookup_failed: "检索失败", read_failed: "读取失败", no_hit: "未命中",
+    unavailable: "原件不可读", partial: "仅核实部分字段", unverified: "未核实字段",
+    complete: "本轮字段已定位", timeout: "超时", failed: "执行失败", invalid_response: "返回内容无效"
+  };
+  if (outcome.attempts?.length) {
+    const history = outcome.attempts.map((attempt, i) => {
+      const text = labels[attempt.status] || "待核";
+      const unreadable = attempt.lookup === "unavailable" && attempt.status !== "unavailable";
+      return (i ? "补查" : "首轮") + text + (unreadable ? "，部分原件不可读" : "");
+    });
+    reading.append(element("p", history.join("。"), "evidence-source"));
+  }
   $("notes").hidden = false;
   $("notes").open = Boolean(run.note);
   $("note").value = run.note || "";

@@ -1,7 +1,7 @@
-"""Short-lived, in-process tool hosting for batches of independent Codex invocations.
+"""Authenticated loopback hosting for independent agent sessions.
 
 Only the host lives across questions. The caller owns the Index and the model
-session. No configuration files, persistent HTTP endpoints or tokens are created.
+session. The host never stores credentials on disk.
 """
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ import threading
 import time
 
 READ_TOOLS = frozenset({
-    "easyrag_search", "easyrag_document", "easyrag_read", "easyrag_read_page",
+    "easyrag_investigate", "easyrag_compare_evidence",
+    "easyrag_outline", "easyrag_read_section", "easyrag_page_coverage",
+    "easyrag_extract_evidence", "easyrag_search", "easyrag_document", "easyrag_read", "easyrag_read_page",
     "easyrag_render_page", "easyrag_read_cell", "easyrag_table_answer", "easyrag_cite",
 })
 
@@ -64,7 +66,16 @@ class AgentTools:
         self._used = False
 
     def __enter__(self):
+        return self.start()
+
+    def start(self, *, port=0, token=None):
+        """Bind only to loopback. An explicit port always requires a shared secret."""
         import uvicorn
+        if not 0 <= port <= 65535:
+            raise ValueError("Invalid local port")
+        if (port or token is not None) and not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token or ""):
+            raise ValueError("Set EASYRAG_RESIDENT_TOKEN to a random URL-safe token of 32–256 characters")
+
         if self._used:
             raise RuntimeError("Create a fresh tool host for each batch")
         self._used = True
@@ -78,10 +89,10 @@ class AgentTools:
             raise ValueError("One or more requested tools are unavailable")
         self._app.settings.stateless_http = True
         self._app.settings.json_response = True
-        self._token = secrets.token_urlsafe(32)
+        self._token = token or secrets.token_urlsafe(32)
         self._socket = socket.socket()
         try:
-            self._socket.bind(("127.0.0.1", 0))
+            self._socket.bind(("127.0.0.1", port))
             port = self._socket.getsockname()[1]
             self._url = f"http://127.0.0.1:{port}/mcp"
             app = _LocalOnly(self._app.streamable_http_app(), port, self._token)
@@ -124,3 +135,80 @@ class AgentTools:
 
     def __exit__(self, *exc):
         self.close()
+
+
+def _preload_embedding(state):
+    """Warm only the configured managed endpoint, using no user content."""
+    import os
+    from . import semantic
+
+    settings = json.loads(state["settings"]) if "settings" in state.keys() else {}
+    endpoint = settings.get("endpoint")
+    if (endpoint and endpoint == os.getenv("EASYRAG_MANAGED_OLLAMA_URL")
+            and os.getenv("EASYRAG_OLLAMA_MODELS")):
+        if semantic._ollama_digest(endpoint, state["path"]) != state["fingerprint"]:
+            raise ValueError("The configured embedding model has changed")
+        semantic._encode_ollama(endpoint, state["path"], ["warmup"])
+
+
+def prepare_resident(index, sources=()):
+    """Load the existing vectors and ranker, without indexing or reading any PDFs."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from . import research, semantic
+    from .fast_index import load_numpy
+
+    with index.connect() as db:
+        state = semantic.vector_state(db)
+        if state is None:
+            raise ValueError("An existing vector index is required")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        embedding = pool.submit(_preload_embedding, state)
+        load_numpy()
+        vectors = pool.submit(index.warm_search, sources)
+        ranker = pool.submit(research.start_reranker)
+        ready = vectors.result()
+        ranker.result()
+        embedding.result()
+    return bool(ready)
+
+
+def start_resident(index, sources=()):
+    """Start preparing alongside MCP imports. Call result() before relying on readiness."""
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="easyrag-startup")
+    future = pool.submit(prepare_resident, index, tuple(sources))
+    pool.shutdown(wait=False)
+    return future
+
+
+def serve_resident(index, port):
+    """Run a read-only MCP endpoint until the owning user stops this process."""
+    import os
+    import sys
+
+    token = os.environ.pop("EASYRAG_RESIDENT_TOKEN", "")
+    sources = json.loads(os.getenv("EASYRAG_WORKSPACE_SOURCES", "[]"))
+    if not isinstance(sources, list) or not all(isinstance(s, str) and s for s in sources):
+        raise ValueError("Expected a list of source names")
+    if not 0 <= port <= 65535 or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token):
+        raise ValueError("Set a valid port and EASYRAG_RESIDENT_TOKEN")
+    startup = start_resident(index, sources)
+    host = None
+    try:
+        host = AgentTools(index)
+        host.start(port=port, token=token)
+        loaded = startup.result()
+        print(f"EasyRAG read-only MCP {host._url} (vectors in memory: {loaded})",
+              file=sys.stderr, flush=True)
+        host._thread.join()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if host:
+            host.close()
+        if not startup.done():
+            from concurrent.futures import wait
+            wait([startup])
+        if index.resident is not None:
+            index.resident.close()

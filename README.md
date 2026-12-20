@@ -4,7 +4,9 @@
 
 # EasyRAG
 
-**一句话查文献，点开引文核对原页。**
+**检索本地文献库，点开引文核对 PDF 原页。**
+
+Search Zotero, EndNote, Obsidian and local folders with an AI agent. Follow citations back to the page that supports each answer.
 
 <p>
   <a href="#local-qa"><img src="assets/readme/search.svg" alt="Search · Local-first" width="106"></a>
@@ -34,6 +36,12 @@ EasyRAG 是一款面向本地文献库的开源 **Agentic RAG** 插件。论文�
 <a id="examples"></a>
 
 ### 2. 在 AI 助手里这样问
+
+> 对比两篇论文的样本量和纳入标准。每个数字都给出 PDF 页码，原文没有交代的地方标为“未报告”。
+
+> Compare the sample sizes and inclusion criteria in these two papers. Cite the PDF page for each number and mark missing details as “not reported.”
+
+下面的例子展示如何核对原页。
 
 > 用 EasyRAG 查我的文献库，间隔练习对背单词和解数学题同样有效吗？
 

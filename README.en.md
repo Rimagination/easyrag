@@ -4,7 +4,9 @@
 
 # EasyRAG
 
-**Ask a question about your library. Click a citation to check the original page.**
+[简体中文](./README.md) · **English**
+
+**Search Zotero, EndNote, Obsidian and local folders with an AI agent. Open a citation to check the original PDF page.**
 
 <p>
   <a href="#local-qa"><img src="assets/readme/search.svg" alt="Search · Local-first" width="106"></a>
@@ -12,10 +14,18 @@
   <a href="LICENSE"><img src="assets/readme/license.svg" alt="License · MIT" width="82"></a>
 </p>
 
-[Overview](#plugin-overview) · [Features](#key-features) · [Quick start](#quick-start) · [Advanced use](#advanced-use)<br>
-[User guide](docs/guide.en.md) · [How it works](#approach) · [简体中文](README.md)
+[Quick start](#quick-start) · [Overview](#plugin-overview) · [Features](#key-features) · [Advanced use](#advanced-use)<br>
+[User guide](docs/guide.en.md) · [How it works](#approach)
 
 </div>
+
+**First time here?** [Install EasyRAG](#quick-start), choose two papers you know and ask your assistant to compare them.
+
+```text
+Compare the sample sizes and inclusion criteria in these two papers. Give the PDF page for every number. Mark missing details as “not reported.”
+```
+
+Open one citation and match its value to the PDF. [Try the sample library](docs/guide.en.md#try-the-sample-library) if you are still setting up your sources.
 
 <a id="plugin-overview"></a>
 
@@ -114,6 +124,13 @@ Open a citation. Did the researchers count **species** or **individual birds**?
 <a id="advanced-use"></a>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-04-advanced-en-dark.webp"><img src="assets/readme/section-04-advanced-en.webp" width="100%" alt="04 Advanced use"></picture>
+
+### Inputs and evidence
+
+| Question | What to check |
+| --- | --- |
+| Which paper reports this number? | Follow the citation to the source page and check the unit and denominator. |
+| Why do two papers disagree? | Compare sample selection, outcomes and study periods. Keep unsupported differences open. |
 
 ### 1. Follow up in the same chat
 

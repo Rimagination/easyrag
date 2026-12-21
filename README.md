@@ -4,9 +4,9 @@
 
 # EasyRAG
 
-**检索本地文献库，点开引文核对 PDF 原页。**
+**简体中文** · [English](./README.en.md)
 
-Search Zotero, EndNote, Obsidian and local folders with an AI agent. Follow citations back to the page that supports each answer.
+**用 AI 助手检索 Zotero、EndNote、Obsidian 和本地文件夹，点开引文核对 PDF 原页。**
 
 <p>
   <a href="#local-qa"><img src="assets/readme/search.svg" alt="Search · Local-first" width="106"></a>
@@ -14,10 +14,18 @@ Search Zotero, EndNote, Obsidian and local folders with an AI agent. Follow cita
   <a href="LICENSE"><img src="assets/readme/license.svg" alt="License · MIT" width="82"></a>
 </p>
 
-[插件简介](#overview) · [核心特性](#features) · [快速开始](#get-started) · [进阶使用](#advanced)<br>
-[使用指南](docs/guide.md) · [技术路线](#approach) · [English](README.en.md)
+[快速开始](#get-started) · [插件简介](#overview) · [核心特性](#features) · [进阶使用](#advanced)<br>
+[使用指南](docs/guide.md) · [技术路线](#approach)
 
 </div>
+
+**第一次使用？** [先安装 EasyRAG](#get-started)，选两篇熟悉的文献，把下面这句话发给助手。
+
+```text
+对比两篇论文的样本量和纳入标准。每个数字都给出 PDF 页码，原文没有交代的地方标为“未报告”。
+```
+
+点开一条引文，把数字与 PDF 原页对照。没有现成论文时，可以[试用示例资料](docs/guide.md#试用示例资料)。
 
 <a id="overview"></a>
 
@@ -36,12 +44,6 @@ EasyRAG 是一款面向本地文献库的开源 **Agentic RAG** 插件。论文�
 <a id="examples"></a>
 
 ### 2. 在 AI 助手里这样问
-
-> 对比两篇论文的样本量和纳入标准。每个数字都给出 PDF 页码，原文没有交代的地方标为“未报告”。
-
-> Compare the sample sizes and inclusion criteria in these two papers. Cite the PDF page for each number and mark missing details as “not reported.”
-
-下面的例子展示如何核对原页。
 
 > 用 EasyRAG 查我的文献库，间隔练习对背单词和解数学题同样有效吗？
 
@@ -128,6 +130,13 @@ EasyRAG 是一款面向本地文献库的开源 **Agentic RAG** 插件。论文�
 <a id="advanced"></a>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-04-advanced-dark.webp"><img src="assets/readme/section-04-advanced.webp" width="100%" alt="04 进阶使用"></picture>
+
+### 输入与证据核对
+
+| 想解决的问题 | 拿到答案后怎么核对 |
+| --- | --- |
+| 这个数出自哪篇论文？ | 点开引文，回到原页核实单位、分母和表注。 |
+| 两篇论文为什么结论不同？ | 对照样本筛选、指标定义和研究时段。原文没交代的差异留作待核实项。 |
 
 ### 1. 围绕同一个问题接着问
 

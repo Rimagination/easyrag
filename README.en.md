@@ -163,7 +163,7 @@ Open a citation. Did the researchers count **species** or **individual birds**?
 
 ## Star History
 
-<details>
+<details open>
 <summary>View GitHub stars over time for EasyRAG</summary>
 
 <p align="center">

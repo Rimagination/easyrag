@@ -171,7 +171,7 @@ EasyRAG 是一款面向本地文献库的开源 **Agentic RAG** 插件。论文�
 
 ## Star History
 
-<details>
+<details open>
 <summary>查看 EasyRAG 的 GitHub Star 变化</summary>
 
 <p align="center">
